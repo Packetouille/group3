@@ -1,0 +1,142 @@
+# Group 3
+
+AIT 670 group project: a web app that helps college students keep their resume current and find jobs that match it. (Product name still to be decided.)
+
+---
+
+## Setting up the project on your computer
+
+You only do this once. It takes about 20 minutes. Andres will walk you through it on a call and give you the private database setting you need in step 6.
+
+### 1. Get access to the code
+
+The code is in a private GitHub repository.
+
+1. If you don't have a GitHub account, create one (free) at https://github.com/signup.
+2. Send Andres your GitHub username. He will invite you to the project.
+3. Accept the invitation from the email GitHub sends you, or at https://github.com/Packetouille/group3/invitations.
+
+### 2. Install three programs
+
+All are free. Download each one, run the installer, and accept the default options.
+
+| Program | What it's for | Download |
+| --- | --- | --- |
+| **Node.js** (choose the **LTS** version) | Runs the app | https://nodejs.org |
+| **GitHub Desktop** | Downloads the code, and later gets the newest changes | https://desktop.github.com |
+| **Visual Studio Code** ("VS Code") | Opens the project and lets you type commands | https://code.visualstudio.com |
+
+If VS Code was already open while you installed Node.js, close it completely and open it again.
+
+### 3. Download the code
+
+1. Open **GitHub Desktop** and sign in with your GitHub account when it asks (it opens your browser to finish signing in).
+2. Choose **File → Clone repository…**
+3. Click the **GitHub.com** tab, select **Packetouille/group3**, and click **Clone**. The "Local path" box shows where the folder will be saved on your computer.
+4. When it finishes, choose **Repository → Open in Visual Studio Code**.
+   (If that menu names a different editor, open VS Code yourself, choose **File → Open Folder…**, and pick the `group3` folder.)
+5. If VS Code asks **"Do you trust the authors of the files in this folder?"**, click **Yes, I trust the authors**.
+
+### 4. Open the terminal in VS Code
+
+In VS Code, choose **Terminal → New Terminal**. A panel opens at the bottom of the window. This is where you type the commands below: paste or type each one, press **Enter**, and wait for it to finish before the next.
+
+Check that Node.js is installed:
+
+```
+node -v
+```
+
+It should print a version like `v22.12.0` or higher (for example `v24.5.0`). If it says the command is not found or not recognized, see [Troubleshooting](#troubleshooting).
+
+### 5. Install the project's packages
+
+```
+npm install
+```
+
+The first time this takes a minute or two and prints a lot of text. That's normal. If it ends with a note about "2 moderate severity vulnerabilities", that's expected and safe to ignore.
+
+### 6. Add the private settings file
+
+The app needs a settings file named `.env` that contains the database password. This file stays on your computer and is never uploaded to GitHub.
+
+1. Create it by copying the example file:
+
+   ```
+   cp server/.env.example server/.env
+   ```
+
+2. In VS Code's file list on the left, open the `server` folder, then click the `.env` file.
+3. Find the line that starts with `DATABASE_URL=` and replace the whole line with the one Andres gives you.
+4. Save the file: **Cmd + S** on Mac, **Ctrl + S** on Windows.
+
+Keep this line private. Don't paste it into group chats, emails, documents, or screenshots.
+
+### 7. Start the app
+
+```
+npm run dev
+```
+
+Wait until the terminal shows both of these lines (they may be mixed in with other text):
+
+- `Server listening on http://localhost:4000`
+- `Local:   http://localhost:5173/`
+
+Then open **http://localhost:5173** in your web browser. You should see a page showing **API: up** and **Database: up**.
+
+Leave the terminal open while you use the app. Closing it stops the app.
+
+### Stopping the app
+
+Click inside the terminal and press **Ctrl + C** (on Mac too: the Control key, not Command). On Windows, if it asks `Terminate batch job (Y/N)?`, type `Y` and press Enter.
+
+---
+
+## Running the app again later
+
+1. In **GitHub Desktop**, click **Fetch origin**. If the button changes to **Pull origin**, click it to download the newest changes.
+2. In **VS Code**, open the terminal (**Terminal → New Terminal**) and run:
+
+   ```
+   npm install
+   npm run dev
+   ```
+
+3. Open **http://localhost:5173** in your browser.
+
+---
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| `node` or `npm` is "not found" or "not recognized" | Install Node.js (step 2), then close VS Code completely and open it again. |
+| Windows: `npm.ps1 cannot be loaded because running scripts is disabled on this system` | Run this once, then try your command again: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force` |
+| `Invalid environment variables` | The `server/.env` file is missing or its `DATABASE_URL` line is wrong. Redo step 6. |
+| The page shows **Database: down** | Check that the `DATABASE_URL` line matches exactly what Andres sent, then stop and restart the app. If it still says down, tell Andres. Some networks need a different connection line. |
+| `EADDRINUSE` or "port already in use" | The app is already running in another terminal. Stop it there with Ctrl + C, or close VS Code and open it again. |
+| The terminal shows a different address, like `http://localhost:5174/` | Something else was using the usual address. Open the address the terminal shows. |
+| The page won't load | Make sure `npm run dev` is still running in the terminal and hasn't stopped with an error. |
+
+---
+
+## For developers
+
+| Command (run from the project folder) | What it does |
+| --- | --- |
+| `npm run dev` | Starts the server (port 4000) and client (port 5173); both reload on save |
+| `npm test` | Runs the server tests |
+| `npm run typecheck -w server` | Type-checks the server and its tests |
+| `npm run lint` | Lints the client |
+| `npm run build` | Builds the client and server |
+| `npm run db:migrate -w server` | Applies database migrations |
+| `npm run db:migration:generate -w server -- <name>` | Creates a new migration file |
+
+```
+client/   React + TypeScript (Vite), Tailwind CSS, Redux Toolkit
+server/   Express + TypeScript, Sequelize (Supabase Postgres)
+  src/    routes → controllers → services, plus middleware, config, schemas, types, utils, database
+  tests/  unit/ and integration/ (Jest)
+```
