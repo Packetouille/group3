@@ -438,7 +438,7 @@ epic. They are listed so the schema above supports them.
 
 ## Open decisions
 
-1. Create the second Supabase project for tests before DB.1.
+None. The test project and accounts exist.
 
 ## Definition of done
 
