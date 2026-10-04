@@ -310,11 +310,12 @@ edited; comparing again adds a new row. An analysis is out of date when its
   and Windows.
 - Database tests live in `tests/database/` and run with their own command
   (`npm run test:db -w server`). The ordinary `npm test` keeps running without a
-  database. The database command refuses to start if `TEST_DATABASE_URL` is missing
-  or equals `DATABASE_URL`.
-- Demo and test accounts are created once in each project's Authentication
-  dashboard. Seeders and tests look them up in `auth.users` by email; nothing writes
-  to `auth.users` directly.
+  database. The test commands refuse to run if `TEST_DATABASE_URL` is missing or
+  points to the same Supabase project as `DATABASE_URL`.
+- Two accounts, `john.doe@example.com` (the demo student) and `jane.doe@example.com`
+  (a second student), exist in both projects' Authentication dashboards. Seeders
+  and tests look them up in `auth.users` by email; nothing writes to `auth.users`
+  directly.
 
 ## Tickets
 
@@ -334,13 +335,12 @@ Target: finished by **October 12**, so feature epics start with the complete sch
 `server/jest.config.js`, `server/tests/database/`, `server/.env.example`.\
 **Blocked by:** creating the second Supabase project.
 
-- [ ] Create the test Supabase project and add `TEST_DATABASE_URL` to `.env` and
+- [x] Create the test Supabase project and add `TEST_DATABASE_URL` to `.env` and
       `.env.example` (placeholder only).
-- [ ] Add the `test` entry to `config.js` and npm scripts to migrate, undo, and seed
+- [x] Add the `test` entry to `config.js` and npm scripts to migrate, undo, and seed
       the test database.
-- [ ] Add the separate database test command with the safety check above.
-- [ ] Create the demo and second test accounts in both projects' Authentication
-      dashboards.
+- [x] Add the separate database test command with the safety check above.
+- [x] Create John Doe and Jane Doe in both projects' Authentication dashboards.
 
 **Done when:** an npm script can migrate and undo the test database, and `npm test`
 still passes without a database.
@@ -398,12 +398,14 @@ from stored rows.
 **Lives in:** `server/src/database/seeders/`, `README.md` (For developers table).\
 **Blocked by:** DB.3 and DB.4.
 
-- [ ] Demo seeder matching the designs: Jordan Rivera (Towson University, B.S.
+- [ ] Demo seeder matching the designs, for John Doe (Towson University, B.S.
       Computer Science, May 2027), the Campus Inventory Tracker project, the IT help
       desk job, a project note, suggestions in pending, accepted, and dismissed
       states, a follow-up question with an answer, the three fictional jobs (Acme
       Health, Northwind, Brightline) with `source = demo`, and one analysis.
-- [ ] A second student with a little data, for isolation tests in later epics.
+- [ ] Jane Doe with a little data, for isolation tests in later epics.
+- [ ] Add a `db:seed` script for the development database, with
+      `seederStorage: "sequelize"` in `config.js` so seeders never run twice.
 - [ ] Run every migration and the seeder on the test database from empty, undo them
       all, and run them again.
 - [ ] Apply the migrations and seed to the shared development database.
@@ -436,7 +438,7 @@ epic. They are listed so the schema above supports them.
 
 ## Open decisions
 
-1. Create the second Supabase project for tests before DB.1.
+None. The test project and accounts exist.
 
 ## Definition of done
 
