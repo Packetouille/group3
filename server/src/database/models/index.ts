@@ -2,6 +2,7 @@ import { sequelize } from "..";
 import { Note } from "./note";
 import { Resume } from "./resume";
 import { StudentProfile } from "./studentProfile";
+import { Suggestion } from "./suggestion";
 
 // bulkCreate skips validators by default; run them so JSON columns are always checked.
 sequelize.addHook("beforeBulkCreate", (_instances, options) => {
@@ -16,4 +17,7 @@ Note.belongsTo(Resume, { foreignKey: "resumeId" });
 Note.hasOne(Note, { as: "answer", foreignKey: "parentNoteId" });
 Note.belongsTo(Note, { as: "parent", foreignKey: "parentNoteId" });
 
-export { Note, Resume, StudentProfile };
+Note.hasMany(Suggestion, { foreignKey: "noteId" });
+Suggestion.belongsTo(Note, { foreignKey: "noteId" });
+
+export { Note, Resume, StudentProfile, Suggestion };
