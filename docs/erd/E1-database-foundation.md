@@ -1,8 +1,8 @@
 # ERD — E1: Database and models
 
-**Status:** proposed; implementation has not started.\
+**Status:** in progress; DB.1 and DB.2 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
-**Repo / branch:** `group3` / `spike-database`.\
+**Repo:** `group3`; one branch per ticket.\
 **Scope:** the database schema, migrations, Sequelize models, JSON shape schemas,
 a test database, and demo seed data.\
 **Not in scope:** services, routes, controllers, AI calls, job-feed fetching, and UI.
@@ -24,7 +24,7 @@ The connection and migration paths already exist:
 [`server/src/database/index.ts`](../../server/src/database/index.ts) creates the
 Sequelize connection with `underscored: true`, and
 [`server/.sequelizerc`](../../server/.sequelizerc) points the CLI at
-`src/database/{config,models,migrations,seeders}`. Those last three folders are empty.
+`src/database/{config,models,migrations,seeders}`. Those last three folders started empty.
 [`config.js`](../../server/src/database/config/config.js) has `development` and
 `production` entries that both read `DATABASE_URL`. The existing tests mock the
 database ([`tests/setup.ts`](../../server/tests/setup.ts)).
@@ -290,8 +290,10 @@ edited; comparing again adds a new row. An analysis is out of date when its
 ## Models and migrations
 
 - **Migrations:** sequelize-cli files in `src/database/migrations`, one per table,
-  each with `up` and `down`. The `up` also enables RLS and revokes `anon` /
-  `authenticated` access. Never use `sequelize.sync()`.
+  each with `up` and `down`, and both wrapped in a transaction so a failure leaves
+  nothing half-applied. The `up` also enables RLS and revokes `anon` /
+  `authenticated` access. One extra migration applies the same lockdown to
+  sequelize-cli's `SequelizeMeta` table. Never use `sequelize.sync()`.
 - **Models:** one file per table in `src/database/models`, defined on the existing
   `sequelize` instance. `src/database/models/index.ts` imports every model and sets
   up the associations once; the rest of the app imports models from there.
@@ -301,7 +303,8 @@ edited; comparing again adds a new row. An analysis is out of date when its
 - **JSON schemas:** Zod schemas in `src/schemas/` for the resume document,
   `last_job_search`, suggestion target/values/evidence, and the analysis result.
   TypeScript types for those columns are inferred from the schemas, and each model
-  validates its JSON columns with `safeParse` before saving.
+  validates its JSON columns with `safeParse` before saving, including `bulkCreate`.
+  Raw SQL and `queryInterface.bulkInsert` skip this check.
 
 ## Test database and seed data
 
@@ -347,15 +350,15 @@ still passes without a database.
 
 ### DB.2 Profiles and resumes
 
-**Lives in:** two migrations, `StudentProfile` and `Resume` models, the model
-registration module, `src/schemas/resumeDocument.ts`.\
+**Lives in:** two table migrations plus the `SequelizeMeta` lockdown, `StudentProfile` and `Resume` models, the model
+registration module, `src/schemas/resume.ts`.\
 **Blocked by:** DB.1.
 
-- [ ] Migrations for `student_profiles` and `resumes` with their constraints,
+- [x] Migrations for `student_profiles` and `resumes` with their constraints,
       indexes, RLS, and revoked access.
-- [ ] Resume document and `last_job_search` Zod schemas, plus `emptyResumeDocument()`.
-- [ ] Models, the profile-resume association, and JSON validation before save.
-- [ ] Unit tests for the document schema; database tests for one resume per
+- [x] Resume document and `last_job_search` Zod schemas, plus `emptyResumeDocument()`.
+- [x] Models, the profile-resume association, and JSON validation before save.
+- [x] Unit tests for the document schema; database tests for one resume per
       student, the `target_level` check, and the cascade from profile to resume.
 
 **Done when:** a profile and its empty resume can be created through the models in
@@ -405,7 +408,11 @@ from stored rows.
       Health, Northwind, Brightline) with `source = demo`, and one analysis.
 - [ ] Jane Doe with a little data, for isolation tests in later epics.
 - [ ] Add a `db:seed` script for the development database, with
-      `seederStorage: "sequelize"` in `config.js` so seeders never run twice.
+      `seederStorage: "sequelize"` in `config.js` so seeders never run twice. Lock
+      down the `SequelizeData` table it creates, like `SequelizeMeta`.
+- [ ] Seeders use `bulkInsert`, which skips model validation: check seed documents
+      with their Zod schemas and use real v4 UUIDs (`randomUUID()`). The database
+      tests reset John's data in the test project, so seed it only for rehearsals.
 - [ ] Run every migration and the seeder on the test database from empty, undo them
       all, and run them again.
 - [ ] Apply the migrations and seed to the shared development database.
@@ -425,7 +432,8 @@ epic. They are listed so the schema above supports them.
 - **Ownership:** every request uses the verified user, and checks ownership through
   the parent rows. A student ID in request data is never trusted.
 - **Resume saves:** the editor sends the version it loaded; the save only applies if
-  that version is still current, otherwise it returns a conflict.
+  that version is still current, otherwise it returns a conflict. Assign a new
+  `document` object; Sequelize doesn't detect changes made inside the existing one.
 - **Suggestions:** save the note before calling the AI. Evidence quotes must appear
   word for word in the note. Accepting is one transaction: confirm the suggestion is
   pending and its target still equals `before_value`, update the resume and its

@@ -1,0 +1,91 @@
+import { z } from "zod";
+
+const id = z.uuid();
+const text = z.string().max(200);
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use YYYY-MM").nullable();
+const webUrl = z.union([z.literal(""), z.url({ protocol: /^https?$/ })]);
+const bullets = z.array(z.strictObject({ id, text: z.string().max(1000) })).max(20);
+const list = <T extends z.ZodType>(item: T) => z.array(item).max(50);
+
+export const resumeDocumentSchema = z
+  .strictObject({
+    contact: z.strictObject({
+      fullName: text,
+      email: z.union([z.literal(""), z.email()]),
+      phone: z.string().max(30),
+      location: text,
+      links: z.array(z.strictObject({ id, label: text, url: webUrl })).max(5),
+    }),
+    education: list(
+      z.strictObject({
+        id,
+        school: text,
+        degree: text,
+        major: text,
+        startMonth: month,
+        endMonth: month,
+        inProgress: z.boolean(),
+      })
+    ),
+    coursework: list(z.strictObject({ id, name: text })),
+    skills: list(z.strictObject({ id, name: text })),
+    projects: list(
+      z.strictObject({
+        id,
+        name: text,
+        context: text,
+        startMonth: month,
+        endMonth: month,
+        ongoing: z.boolean(),
+        technologies: z.array(text).max(20),
+        url: webUrl,
+        bullets,
+      })
+    ),
+    experience: list(
+      z.strictObject({
+        id,
+        title: text,
+        organization: text,
+        location: text,
+        startMonth: month,
+        endMonth: month,
+        current: z.boolean(),
+        bullets,
+      })
+    ),
+  })
+  .refine((doc) => {
+    // Suggestions target items by ID, so IDs must be unique across the document.
+    const ids = [
+      ...doc.contact.links,
+      ...doc.education,
+      ...doc.coursework,
+      ...doc.skills,
+      ...doc.projects.flatMap((project) => [project, ...project.bullets]),
+      ...doc.experience.flatMap((job) => [job, ...job.bullets]),
+    ].map((item) => item.id);
+    return new Set(ids).size === ids.length;
+  }, "Item IDs must be unique");
+
+export type ResumeDocument = z.infer<typeof resumeDocumentSchema>;
+
+export const emptyResumeDocument = (): ResumeDocument => ({
+  contact: { fullName: "", email: "", phone: "", location: "", links: [] },
+  education: [],
+  coursework: [],
+  skills: [],
+  projects: [],
+  experience: [],
+});
+
+// Filters are defined by the jobs epic.
+export const lastJobSearchSchema = z.strictObject({
+  batchId: id,
+  searchedAt: z.iso.datetime(),
+  resumeVersion: z.number().int().positive(),
+  filters: z.record(z.string(), z.unknown()),
+  resultCount: z.number().int().nonnegative(),
+});
+
+export type LastJobSearch = z.infer<typeof lastJobSearchSchema>;
