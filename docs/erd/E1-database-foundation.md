@@ -1,6 +1,6 @@
 # ERD — E1: Database and models
 
-**Status:** in progress; DB.1–DB.3 are done.\
+**Status:** in progress; DB.1–DB.4 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the database schema, migrations, Sequelize models, JSON shape schemas,
@@ -20,14 +20,15 @@ keys, and no scale or performance requirements.
 
 ## Background
 
-The connection and migration paths already exist:
+Before this epic, the connection and migration paths existed but held no tables:
 [`server/src/database/index.ts`](../../server/src/database/index.ts) creates the
 Sequelize connection with `underscored: true`, and
 [`server/.sequelizerc`](../../server/.sequelizerc) points the CLI at
-`src/database/{config,models,migrations,seeders}`. Those last three folders started empty.
-[`config.js`](../../server/src/database/config/config.js) has `development` and
-`production` entries that both read `DATABASE_URL`. The existing tests mock the
-database ([`tests/setup.ts`](../../server/tests/setup.ts)).
+`src/database/{config,models,migrations,seeders}`, which were empty.
+[`config.js`](../../server/src/database/config/config.js) had only `development` and
+`production` entries, and no test touched a database. This epic adds a `test`
+environment, the migrations and models below, and real-database tests in
+`server/tests/database/`.
 
 The [approved screenshots](../approved_designs/README.md) show the data this schema
 must hold. Their names, employers, dates, and results are sample data.
@@ -75,7 +76,7 @@ caller can store a malformed resume, suggestion, or analysis.
 | Resume editor, "Saved at 2:14 PM" | `resumes.document`, `version`, `saved_at` |
 | "What's new with you?" composer | `notes` |
 | Suggestion review and "Review 2" count | `suggestions` and `notes.follow_up_question` |
-| Openings to explore | `job_matches` |
+| Openings to explore | `job_matches`, plus each job's latest `resume_analyses` fit label |
 | Resume analyzer and job comparison | `resume_analyses` |
 | Export | `resumes.document`; no table |
 
@@ -116,7 +117,10 @@ erDiagram
         text category
         text body
         text follow_up_question
+        timestamptz follow_up_skipped_at
         timestamptz generated_at
+        text model
+        text prompt_version
     }
     SUGGESTIONS {
         uuid id PK
@@ -147,6 +151,7 @@ erDiagram
         text role_level
         text source_url
         text description_text
+        timestamptz published_at
         timestamptz searched_at
     }
     RESUME_ANALYSES {
@@ -156,6 +161,8 @@ erDiagram
         timestamptz resume_saved_at
         jsonb resume_snapshot
         jsonb result
+        text model
+        text prompt_version
     }
 ```
 
@@ -163,7 +170,8 @@ erDiagram
 
 Conventions for every table:
 
-- UUID primary keys with a database default (`gen_random_uuid()`).
+- UUID primary keys with a database default (`gen_random_uuid()`), except
+  `student_profiles.id`, which is the Supabase Auth user ID.
 - snake_case columns (Sequelize maps them to camelCase through `underscored: true`).
 - `timestamptz` for times; `created_at` on every table, and `updated_at` on tables
   whose rows change (profiles, resumes, notes, suggestions).
@@ -271,7 +279,7 @@ transaction.
 | `location` | text | Optional |
 | `workplace` | text | `remote`, `hybrid`, `onsite`, or `unknown`; default `unknown` |
 | `role_level` | text | `internship`, `entry_level`, `other`, or `unknown`; default `unknown` |
-| `source_url` | text | Required; the original posting link |
+| `source_url` | text | Required; the original posting link, `http(s)://` only |
 | `description_text` | text | Required; the posting as plain text |
 | `published_at` | timestamptz | Optional; never invented when the feed omits it |
 | `searched_at` | timestamptz | Required |
@@ -294,8 +302,10 @@ Analysis result: a fit label (`strong`, `good`, `partial`, or
 `insufficient_evidence`), a summary, and a list of requirements. Each requirement has
 its text, a quote from the posting, an assessment (`demonstrated`, `missing`, or
 `unverified`), an explanation, and resume evidence (where in the resume, plus a
-quote). `demonstrated` requires at least one piece of evidence. Rows are never
-edited; comparing again adds a new row. An analysis is out of date when its
+quote). `demonstrated` requires at least one piece of evidence, and evidence outside
+`contact` must name its item (a bullet also needs its item). Every requirement needs
+an explanation, and any fit label except `insufficient_evidence` needs at least one
+requirement. Rows are never edited; comparing again adds a new row. An analysis is out of date when its
 `resume_version` differs from the resume's current `version`.
 
 ## Models and migrations
@@ -325,7 +335,8 @@ edited; comparing again adds a new row. An analysis is out of date when its
 - Database tests live in `tests/database/` and run with their own command
   (`npm run test:db -w server`). The ordinary `npm test` keeps running without a
   database. The test commands refuse to run if `TEST_DATABASE_URL` is missing or
-  points to the same Supabase project as `DATABASE_URL`.
+  points to the same Supabase project as `DATABASE_URL`. `npm run test:db` first
+  applies any pending migrations to the test project.
 - Two accounts, `john.doe@example.com` (the demo student) and `jane.doe@example.com`
   (a second student), exist in both projects' Authentication dashboards. Seeders
   and tests look them up in `auth.users` by email; nothing writes to `auth.users`
@@ -346,7 +357,8 @@ Target: finished by **October 12**, so feature epics start with the complete sch
 ### DB.1 Setup — A safe place to run migrations and tests
 
 **Lives in:** `server/src/database/config/config.js`, `server/package.json`,
-`server/jest.config.js`, `server/tests/database/`, `server/.env.example`.\
+`server/jest.config.js`, `server/jest.db.config.js`, `server/tests/database/`,
+`server/.env.example`.\
 **Blocked by:** creating the second Supabase project.
 
 - [x] Create the test Supabase project and add `TEST_DATABASE_URL` to `.env` and
@@ -397,11 +409,11 @@ and invalid combinations cannot.
 `src/schemas/analysis.ts`.\
 **Blocked by:** DB.2; independent of DB.3.
 
-- [ ] Migrations with source/workplace/role-level checks and unique batch positions.
-- [ ] Zod schema for the analysis result, including the evidence rule for
+- [x] Migrations with source/workplace/role-level checks and unique batch positions.
+- [x] Zod schema for the analysis result, including the evidence rule for
       `demonstrated`.
-- [ ] Models and associations.
-- [ ] Database tests: duplicate positions in a batch are rejected; deleting a resume
+- [x] Models and associations.
+- [x] Database tests: duplicate positions in a batch are rejected; deleting a resume
       removes its job matches and analyses.
 
 **Done when:** the job cards and the job comparison design can be filled entirely
@@ -451,13 +463,18 @@ epic. They are listed so the schema above supports them.
   version, and record the decision. Dismissing changes only the suggestion.
 - **Jobs:** fetch the employer list's Greenhouse/Lever/Ashby boards, save three to
   five matches per search as one batch, and update `last_job_search` in the same
-  transaction. Posting quotes in an analysis must appear in `description_text`.
+  transaction. Posting quotes in an analysis must appear in `description_text`, and
+  resume evidence must point to items and text that exist in `resume_snapshot`.
 - **Export:** the browser's print dialog with Classic and Modern print styles;
   pending suggestions are never included.
+- **Saved history:** note text, suggestion proposals, job matches, and analyses are
+  never edited after saving. The database doesn't enforce this, so services create
+  new rows instead of changing old ones.
 
 ## Open decisions
 
-None. The test project and accounts exist.
+1. What the DB.5 seed contains and how it loads. The DB.5 plan is being revised
+   before any DB.5 code.
 
 ## Definition of done
 
