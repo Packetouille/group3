@@ -1,4 +1,5 @@
 import { sequelize } from "..";
+import { Note } from "./note";
 import { Resume } from "./resume";
 import { StudentProfile } from "./studentProfile";
 
@@ -10,4 +11,9 @@ sequelize.addHook("beforeBulkCreate", (_instances, options) => {
 StudentProfile.hasOne(Resume, { foreignKey: "studentId" });
 Resume.belongsTo(StudentProfile, { foreignKey: "studentId" });
 
-export { Resume, StudentProfile };
+Resume.hasMany(Note, { foreignKey: "resumeId" });
+Note.belongsTo(Resume, { foreignKey: "resumeId" });
+Note.hasOne(Note, { as: "answer", foreignKey: "parentNoteId" });
+Note.belongsTo(Note, { as: "parent", foreignKey: "parentNoteId" });
+
+export { Note, Resume, StudentProfile };
