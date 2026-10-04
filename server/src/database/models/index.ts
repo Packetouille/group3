@@ -1,4 +1,5 @@
 import { sequelize } from "..";
+import { JobMatch } from "./jobMatch";
 import { Note } from "./note";
 import { Resume } from "./resume";
 import { StudentProfile } from "./studentProfile";
@@ -20,4 +21,7 @@ Note.belongsTo(Note, { as: "parent", foreignKey: "parentNoteId" });
 Note.hasMany(Suggestion, { foreignKey: "noteId" });
 Suggestion.belongsTo(Note, { foreignKey: "noteId" });
 
-export { Note, Resume, StudentProfile, Suggestion };
+Resume.hasMany(JobMatch, { foreignKey: "resumeId" });
+JobMatch.belongsTo(Resume, { foreignKey: "resumeId" });
+
+export { JobMatch, Note, Resume, StudentProfile, Suggestion };
