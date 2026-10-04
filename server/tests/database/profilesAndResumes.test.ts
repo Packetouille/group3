@@ -1,24 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { ForeignKeyConstraintError, QueryTypes, UniqueConstraintError } from "sequelize";
+import { ForeignKeyConstraintError, UniqueConstraintError } from "sequelize";
 import { sequelize } from "../../src/database";
 import { Resume, StudentProfile } from "../../src/database/models";
 import { emptyResumeDocument } from "../../src/schemas/resume";
+import { createStudent, findJohnId } from "./fixtures";
 
 let johnId: string;
-
-const createJohn = () =>
-  sequelize.transaction(async (transaction) => {
-    await StudentProfile.create({ id: johnId, displayName: "John Doe" }, { transaction });
-    await Resume.create({ studentId: johnId, document: emptyResumeDocument() }, { transaction });
-  });
+const createJohn = () => createStudent(johnId);
 
 beforeAll(async () => {
-  const [john] = await sequelize.query<{ id: string }>(
-    "SELECT id FROM auth.users WHERE email = 'john.doe@example.com'",
-    { type: QueryTypes.SELECT }
-  );
-  if (!john) throw new Error("Create john.doe@example.com in the test project's Authentication dashboard.");
-  johnId = john.id;
+  johnId = await findJohnId();
 });
 
 beforeEach(() => StudentProfile.destroy({ where: { id: johnId } }));
