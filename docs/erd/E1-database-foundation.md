@@ -1,6 +1,6 @@
 # ERD — E1: Database and models
 
-**Status:** in progress; DB.1–DB.3 are done.\
+**Status:** in progress; DB.1–DB.4 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the database schema, migrations, Sequelize models, JSON shape schemas,
@@ -75,7 +75,7 @@ caller can store a malformed resume, suggestion, or analysis.
 | Resume editor, "Saved at 2:14 PM" | `resumes.document`, `version`, `saved_at` |
 | "What's new with you?" composer | `notes` |
 | Suggestion review and "Review 2" count | `suggestions` and `notes.follow_up_question` |
-| Openings to explore | `job_matches` |
+| Openings to explore | `job_matches`, plus each job's latest `resume_analyses` fit label |
 | Resume analyzer and job comparison | `resume_analyses` |
 | Export | `resumes.document`; no table |
 
@@ -271,7 +271,7 @@ transaction.
 | `location` | text | Optional |
 | `workplace` | text | `remote`, `hybrid`, `onsite`, or `unknown`; default `unknown` |
 | `role_level` | text | `internship`, `entry_level`, `other`, or `unknown`; default `unknown` |
-| `source_url` | text | Required; the original posting link |
+| `source_url` | text | Required; the original posting link, `http(s)://` only |
 | `description_text` | text | Required; the posting as plain text |
 | `published_at` | timestamptz | Optional; never invented when the feed omits it |
 | `searched_at` | timestamptz | Required |
@@ -397,11 +397,11 @@ and invalid combinations cannot.
 `src/schemas/analysis.ts`.\
 **Blocked by:** DB.2; independent of DB.3.
 
-- [ ] Migrations with source/workplace/role-level checks and unique batch positions.
-- [ ] Zod schema for the analysis result, including the evidence rule for
+- [x] Migrations with source/workplace/role-level checks and unique batch positions.
+- [x] Zod schema for the analysis result, including the evidence rule for
       `demonstrated`.
-- [ ] Models and associations.
-- [ ] Database tests: duplicate positions in a batch are rejected; deleting a resume
+- [x] Models and associations.
+- [x] Database tests: duplicate positions in a batch are rejected; deleting a resume
       removes its job matches and analyses.
 
 **Done when:** the job cards and the job comparison design can be filled entirely
@@ -451,7 +451,8 @@ epic. They are listed so the schema above supports them.
   version, and record the decision. Dismissing changes only the suggestion.
 - **Jobs:** fetch the employer list's Greenhouse/Lever/Ashby boards, save three to
   five matches per search as one batch, and update `last_job_search` in the same
-  transaction. Posting quotes in an analysis must appear in `description_text`.
+  transaction. Posting quotes in an analysis must appear in `description_text`, and
+  resume evidence must point to items and text that exist in `resume_snapshot`.
 - **Export:** the browser's print dialog with Classic and Modern print styles;
   pending suggestions are never included.
 
