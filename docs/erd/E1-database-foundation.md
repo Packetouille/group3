@@ -1,6 +1,6 @@
 # ERD — E1: Database and models
 
-**Status:** in progress; DB.1 and DB.2 are done.\
+**Status:** in progress; DB.1–DB.3 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the database schema, migrations, Sequelize models, JSON shape schemas,
@@ -221,8 +221,12 @@ Export an `emptyResumeDocument()` helper for new accounts and seed data.
 | `category` | text | `course`, `project`, `work`, or `other` |
 | `body` | text | Required, 1–10,000 characters; never edited after saving |
 | `follow_up_question` | text | Optional; the AI's one question about this note |
+| `follow_up_skipped_at` | timestamptz | Optional; set when the student skips the question. Requires a question |
 | `generated_at` | timestamptz | Optional; set when suggestions were generated for this note |
-| `model`, `prompt_version` | text | Optional; which AI model and prompt produced them |
+| `model`, `prompt_version` | text | Optional; which AI model and prompt produced them. Set together with `generated_at` |
+
+A question is answered when a note points to it through `parent_note_id`, and skipped
+when `follow_up_skipped_at` is set; either removes it from the review count.
 
 ### 4. `suggestions`
 
@@ -247,6 +251,13 @@ Export an `emptyResumeDocument()` helper for new accounts and seed data.
 - `pending`: `approved_value`, `applied_resume_version`, and `reviewed_at` are null.
 - `accepted` / `edited`: all three are set.
 - `dismissed`: only `reviewed_at` is set.
+
+When a suggestion is created, the model checks its operation, target, and values
+together with `suggestionChangeSchema`: the target must be an allowed field or item
+for that operation, and the values must fit it. A suggestion can't clear a field
+(set it to null), since the database stores null as "no value". `approved_value` is checked when it is
+applied, because the updated resume must pass the resume document schema in the same
+transaction.
 
 ### 5. `job_matches`
 
@@ -369,11 +380,11 @@ the test database, and a malformed document is rejected.
 **Lives in:** two migrations, `Note` and `Suggestion` models, `src/schemas/suggestion.ts`.\
 **Blocked by:** DB.2.
 
-- [ ] Migrations with the category and status checks, the status-dependent review
+- [x] Migrations with the category and status checks, the status-dependent review
       fields, and unique `parent_note_id`.
-- [ ] Zod schemas for operation, target, values, and evidence.
-- [ ] Models and associations, including the note-to-answer-note link.
-- [ ] Database tests: invalid status or review-field combinations are rejected, a
+- [x] Zod schemas for operation, target, values, and evidence.
+- [x] Models and associations, including the note-to-answer-note link.
+- [x] Database tests: invalid status or review-field combinations are rejected, a
       question cannot get two answers, and deleting a resume removes its notes and
       suggestions.
 
