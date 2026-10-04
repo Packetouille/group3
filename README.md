@@ -127,16 +127,20 @@ Click inside the terminal and press **Ctrl + C** (on Mac too: the Control key, n
 | Command (run from the project folder) | What it does |
 | --- | --- |
 | `npm run dev` | Starts the server (port 4000) and client (port 5173); both reload on save |
-| `npm test` | Runs the server tests |
+| `npm test` | Runs the server tests that don't need a database |
 | `npm run typecheck -w server` | Type-checks the server and its tests |
 | `npm run lint` | Lints the client |
 | `npm run build` | Builds the client and server |
-| `npm run db:migrate -w server` | Applies database migrations |
+| `npm run test:db -w server` | Runs the database tests against the test Supabase project (needs `TEST_DATABASE_URL`; applies pending migrations there first) |
+| `npm run db:migrate -w server` | Applies pending migrations to the shared database (after a migration PR merges) |
+| `npm run db:migrate:undo -w server` | Undoes the last migration on the shared database |
+| `npm run db:migrate:test -w server` | Applies pending migrations to the test database |
+| `npm run db:migrate:undo:test -w server` | Undoes the last migration on the test database |
 | `npm run db:migration:generate -w server -- <name>` | Creates a new migration file |
 
 ```
 client/   React + TypeScript (Vite), Tailwind CSS, Redux Toolkit
 server/   Express + TypeScript, Sequelize (Supabase Postgres)
   src/    routes → controllers → services, plus middleware, config, schemas, types, utils, database
-  tests/  unit/ and integration/ (Jest)
+  tests/  unit/ and integration/ (Jest), database/ (real test database)
 ```
