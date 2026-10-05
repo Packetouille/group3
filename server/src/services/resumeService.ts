@@ -9,7 +9,11 @@ export interface ResumeView {
   savedAt: Date;
 }
 
-const toView = ({ document, version, savedAt }: ResumeModel): ResumeView => ({ document, version, savedAt });
+export const toResumeView = ({ document, version, savedAt }: ResumeModel): ResumeView => ({
+  document,
+  version,
+  savedAt,
+});
 
 const notSetUp = () => new HttpException(404, "Set up your profile first");
 
@@ -21,7 +25,7 @@ export async function findResume(studentId: string): Promise<ResumeModel> {
 }
 
 export async function getResume(studentId: string): Promise<ResumeView> {
-  return toView(await findResume(studentId));
+  return toResumeView(await findResume(studentId));
 }
 
 /** Saves only if `version` is still current, so a save from an outdated copy can't overwrite a newer one. */
@@ -30,7 +34,7 @@ export async function saveResume(studentId: string, { document, version }: SaveR
     { document, version: version + 1, savedAt: new Date() },
     { where: { studentId, version }, returning: true }
   );
-  if (count === 1) return toView(saved);
+  if (count === 1) return toResumeView(saved);
   if (await Resume.count({ where: { studentId } })) {
     throw new HttpException(409, "Your resume was saved somewhere else. Reload it to get the latest version.");
   }
