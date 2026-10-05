@@ -29,6 +29,7 @@ describe("strictJsonSchema", () => {
     expect(() => strictJsonSchema(z.strictObject({ edit: kinds }))).toThrow(/oneOf/);
     expect(() => strictJsonSchema(z.array(z.string()))).toThrow(/top level/);
     expect(() => strictJsonSchema(z.strictObject({ value: z.union([z.string(), z.number()]) }))).not.toThrow();
+    expect(() => strictJsonSchema(z.strictObject({ not: z.string(), oneOf: z.string() }))).not.toThrow();
   });
 });
 

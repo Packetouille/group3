@@ -29,7 +29,11 @@ export function strictJsonSchema(schema: z.ZodType): JsonSchema {
       const optional = fields.filter((field) => !required.includes(field));
       if (optional.length) throw new Error(`OpenAI answer fields can't be optional: ${optional.join(", ")}`);
     }
-    Object.values(object).forEach(check);
+    // "properties" and "$defs" map names to schemas, so only their values are schemas to check.
+    for (const [key, value] of Object.entries(object)) {
+      if (key === "properties" || key === "$defs") Object.values(value as JsonSchema).forEach(check);
+      else check(value);
+    }
   };
   check(json);
   return json;
@@ -76,7 +80,7 @@ export function createOpenAI({ apiKey, model }: { apiKey?: string; model: string
           instructions: options.instructions,
           input: options.input,
           reasoning: { effort: "low" },
-          // OpenAI doesn't keep student data.
+          // OpenAI doesn't store the response for later retrieval.
           store: false,
           max_output_tokens: options.maxOutputTokens,
           text: {

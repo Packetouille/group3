@@ -83,7 +83,7 @@ the client doesn't log the student out. This needs:
   1M tokens, about a tenth of a cent per suggestion call), with strict JSON output. It is the default for an `OPENAI_MODEL` setting, so switching (for example
   to `gpt-6.1-sol` if quality falls short) is a settings change, not a code change.
 - A `fetch` wrapper calls the Responses API with `reasoning.effort: "low"`,
-  `store: false` (OpenAI doesn't keep student data), a `max_output_tokens` cap, a strict
+  `store: false` (OpenAI doesn't store the response for later retrieval), a `max_output_tokens` cap, a strict
   JSON-schema answer format, and a 60-second timeout. It reads the
   answer from the `message` item in `output[]` and parses it with Zod. A refusal, an
   `incomplete` status, a timeout, or an OpenAI error becomes 502; a missing key becomes

@@ -19,7 +19,7 @@ function createLimiter({ windowMs, limit }: RateLimitConfig, keyGenerator?: (req
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: (req, _res, next) => {
-      logger.warn({ requestId: req.requestId, path: req.path }, "Rate limit exceeded");
+      logger.warn({ requestId: req.requestId, path: req.path, userId: req.user?.id }, "Rate limit exceeded");
       next(new HttpException(429, "Too many requests. Please try again later."));
     },
   });
