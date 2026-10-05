@@ -1,7 +1,6 @@
 import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { env } from "../config/env";
 import { HttpException } from "../utils/httpExceptions";
-import { logger } from "../utils/logger";
 
 export interface AuthUser {
   id: string;
@@ -29,8 +28,10 @@ export function createTokenVerifier(keys: JWTVerifyGetKey, supabaseUrl: string) 
       if (error instanceof errors.JOSEError && !keyFetchErrors.has(error.code)) {
         throw new HttpException(401, "Sign in to continue");
       }
-      logger.warn({ err: error }, "Could not load Supabase signing keys");
-      throw new HttpException(503, "Sign-in is temporarily unavailable. Please try again.");
+      // The cause (e.g. ENOTFOUND, a paused project) is logged with the 503 by the error handler.
+      throw Object.assign(new HttpException(503, "Sign-in is temporarily unavailable. Please try again."), {
+        cause: error,
+      });
     }
   };
 }

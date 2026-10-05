@@ -78,7 +78,7 @@ describe("createTokenVerifier", () => {
       const unavailable = createTokenVerifier(async () => {
         throw outage;
       }, supabaseUrl);
-      expect(await statusOf(unavailable(await token()))).toBe(503);
+      await expect(unavailable(await token())).rejects.toMatchObject({ statusCode: 503, cause: outage });
     }
   });
 });
