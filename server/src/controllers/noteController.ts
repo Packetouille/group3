@@ -1,6 +1,7 @@
 import type { NoteInput } from "../schemas/note";
 import * as noteService from "../services/noteService";
-import type { NoteView } from "../services/noteService";
+import type { NoteView, SuggestionView } from "../services/noteService";
+import * as suggestionService from "../services/suggestionService";
 import type { BaseContext, HandlerResult } from "../utils/handler";
 
 export interface CreateNoteContext extends BaseContext {
@@ -29,4 +30,16 @@ export interface SkipQuestionContext extends BaseContext {
 
 export async function skipQuestionHandler(ctx: SkipQuestionContext): Promise<HandlerResult<{ note: NoteView }>> {
   return { data: await noteService.skipQuestion(ctx.userId, ctx.noteId) };
+}
+
+export interface GenerateSuggestionsContext extends BaseContext {
+  userId: string;
+  noteId: string;
+}
+
+export async function generateSuggestionsHandler(
+  ctx: GenerateSuggestionsContext
+): Promise<HandlerResult<{ note: NoteView; suggestions: SuggestionView[] }>> {
+  const { created, ...result } = await suggestionService.generateSuggestions(ctx.userId, ctx.noteId);
+  return { data: result, statusCode: created ? 201 : 200 };
 }
