@@ -239,9 +239,26 @@ exist, an added number, a posting excerpt that isn't in the posting) to prove th
 rejected. Before the demo, the two AI endpoints and job search are checked once by hand
 against the real services.
 
+**Postman.** The repo keeps an importable collection, `docs/postman/group3.postman_collection.json`,
+and an environment template, `docs/postman/local.postman_environment.json`. Each ticket
+adds its requests, so every endpoint can be tried as soon as it merges.
+- An "Auth" folder logs in as John or Jane through Supabase's Auth API
+  (`POST {{supabaseUrl}}/auth/v1/token?grant_type=password` with the project's
+  publishable key) and a test script saves the `access_token`; the collection sends
+  `Bearer {{accessToken}}` on every request. Tokens last an hour; log in again on a 401.
+- Every endpoint has a request with the right method, URL (`{{baseUrl}}`, default
+  `http://localhost:4000`), and an example body, plus a status check, so the collection
+  runner can smoke-test the whole API.
+- The template holds only placeholders. Passwords and the publishable key are entered in
+  each person's own Postman environment and never committed.
+- The local server uses the shared database, so requests that change data are best tried
+  as Jane. To restore John's demo data, delete John's and Jane's `student_profiles` rows
+  in Supabase (everything else is removed with them) and run `npm run db:seed -w server`.
+
 ## Tickets
 
-In build order: the endpoints that only need stored data come first, so the demo screens
+Every ticket also adds its requests to the Postman collection, and is done only when
+they work there. In build order: the endpoints that only need stored data come first, so the demo screens
 can be built against the seeded data while the AI work proceeds. The November 3 demo
 needs everything except API.7, which can use the seeded demo jobs until live search is
 ready.
@@ -274,11 +291,15 @@ ready.
       Supabase's Auth API) to confirm the claims match what the verifier expects.
 - [ ] `tests/api/` harness: start the app, mock verification, re-seed and clean up John
       and Jane; add `tests/api/` to `jest.db.config.js` and skip it in `jest.config.js`.
+- [ ] The Postman collection and environment template with the "Auth" folder and the
+      health request, and a README section on importing them.
 - [ ] Rename `getHealth` to `getHealthHandler`; replace the two `ponytail:` code comments
-      (the global CLAUDE.md rule) with plain one-line notes.
+      (the global CLAUDE.md rule) with plain one-line notes; remove the "when deployed"
+      proxy note in `app.ts` (the app isn't hosted).
 
 **Done when:** a request with a valid Supabase token reaches a handler with `req.user.id`,
-and every other token gets 401 (or 503 when the keys are unavailable).
+and every other token gets 401 (or 503 when the keys are unavailable), including from
+Postman after logging in as John.
 
 ### API.2 Profile and setup
 
