@@ -93,8 +93,8 @@ export type LastJobSearch = z.infer<typeof lastJobSearchSchema>;
 
 export const saveResumeSchema = z.strictObject({
   document: resumeDocumentSchema,
-  // The version the client loaded; the save only applies if it is still current.
-  version: z.number().int().positive(),
+  // The version the client loaded; the save only applies if it is still current. The cap keeps version + 1 in the integer column.
+  version: z.number().int().positive().max(2_147_483_646),
 });
 
 export type SaveResumeInput = z.infer<typeof saveResumeSchema>;

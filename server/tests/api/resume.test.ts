@@ -96,6 +96,7 @@ describe("PUT /api/resume", () => {
       { document },
       { document, version: 0 },
       { document, version: "1" },
+      { document, version: 2_147_483_647 },
       { document: { ...document, contact: undefined }, version },
       { document: { ...document, extra: true }, version },
       { document: { ...document, skills: [{ id: "not-a-uuid", name: "SQL" }] }, version },
