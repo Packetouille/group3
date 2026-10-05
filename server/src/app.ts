@@ -12,6 +12,7 @@ import noteRoutes from "./routes/noteRoutes";
 import profileRoutes from "./routes/profileRoutes";
 import resumeRoutes from "./routes/resumeRoutes";
 import reviewRoutes from "./routes/reviewRoutes";
+import suggestionRoutes from "./routes/suggestionRoutes";
 import { HttpException } from "./utils/httpExceptions";
 
 const app = express();
@@ -38,6 +39,7 @@ app.use("/api/resume", resumeRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/notes", noteRoutes);
 app.use("/api/review", reviewRoutes);
+app.use("/api/suggestions", suggestionRoutes);
 
 app.use((_req, _res, next) => {
   next(new HttpException(404, "The requested resource was not found"));
