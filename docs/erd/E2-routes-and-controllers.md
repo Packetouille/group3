@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** in progress; API.1, API.2, API.3, and API.6 are done.\
+**Status:** in progress; API.1, API.2, API.3, API.6, and API.4 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -139,11 +139,11 @@ All require `authenticate`. Bodies and responses use camelCase.
 | `PATCH /api/me` | Any of `displayName`, `targetRole` (or null), `targetLevel`, `openToRemote`, and `onboardingComplete: true` (keeps the first completion time); 404 before setup | 200 |
 | `GET /api/resume` | `{ document, version, savedAt }`; 404 before setup | 200 |
 | `PUT /api/resume` | Save `{ document, version }`; only if `version` is still current, otherwise 409 (the client reloads); returns the new `{ document, version, savedAt }` | 200 |
-| `POST /api/notes` | Save a note (category, body) | 201 |
+| `POST /api/notes` | Save a note (category, body); returns `{ note }` | 201 |
 | `POST /api/notes/:id/suggestions` | **AI:** generate suggestions and an optional follow-up question from the note; repeating it returns the saved result | 201 / 200 |
-| `POST /api/notes/:id/answer` | Answer the note's open follow-up question with a new note (category, body) | 201 |
-| `POST /api/notes/:id/skip` | Skip the note's open follow-up question | 200 |
-| `GET /api/review` | Pending suggestions (with their source note), open follow-up questions, and notes still waiting for suggestions (so a failed generation can be retried); the "Review 2" count is the suggestions plus questions | 200 |
+| `POST /api/notes/:id/answer` | Answer the note's open follow-up question with a new note (category, body); returns the answer `{ note }`; 409 if the question is already answered or skipped, or the note has none | 201 |
+| `POST /api/notes/:id/skip` | Skip the note's open follow-up question; returns `{ note }`; 409 like answering | 200 |
+| `GET /api/review` | `{ count, suggestions, questions, waitingNotes }`: pending suggestions (each with its source `note`), open follow-up questions, and notes still waiting for suggestions (so a failed generation can be retried); `count` (the "Review 2" number) is the suggestions plus questions | 200 |
 | `POST /api/suggestions/:id/accept` | Apply the proposal, or the student's edited text, to the resume; record `accepted` or `edited`; returns the updated `{ document, version, savedAt }` | 200 |
 | `POST /api/suggestions/:id/dismiss` | Record `dismissed`; the resume is unchanged | 200 |
 | `POST /api/jobs/search` | Search the employer list's job boards with filters `{ roleLevel, location, openToRemote }` (defaults from the profile) and save the best 3–5 as a new search | 201 |
@@ -326,10 +326,10 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### API.4 Notes, follow-ups, and review
 
-- [ ] `POST /api/notes`, `POST /api/notes/:id/answer`, `POST /api/notes/:id/skip`.
-- [ ] `GET /api/review`: pending suggestions with their source notes, open questions, and
+- [x] `POST /api/notes`, `POST /api/notes/:id/answer`, `POST /api/notes/:id/skip`.
+- [x] `GET /api/review`: pending suggestions with their source notes, open questions, and
       notes waiting for suggestions.
-- [ ] Tests, including Jane answering John's question (404), answering twice (409), and a
+- [x] Tests, including Jane answering John's question (404), answering twice (409), and a
       simultaneous answer and skip (one 409).
 
 ### API.5 Suggestion decisions

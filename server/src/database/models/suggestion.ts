@@ -1,7 +1,8 @@
-import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from "sequelize";
+import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model, NonAttribute } from "sequelize";
 import { sequelize } from "..";
 import { Evidence, evidenceSchema, SuggestionChange, suggestionChangeSchema } from "../../schemas/suggestion";
 import { assertMatches, jsonValidator } from "../jsonValidator";
+import type { NoteModel } from "./note";
 
 export type SuggestionStatus = "pending" | "accepted" | "edited" | "dismissed";
 
@@ -23,6 +24,7 @@ export interface SuggestionModel
   reviewedAt: CreationOptional<Date | null>;
   createdAt: CreationOptional<Date>;
   updatedAt: CreationOptional<Date>;
+  Note?: NonAttribute<NoteModel>; // set when the query includes the note
 }
 
 export const Suggestion = sequelize.define<SuggestionModel>(

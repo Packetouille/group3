@@ -422,9 +422,194 @@
           }
         }
       ]
+    },
+    {
+      "name": "Review",
+      "item": [
+        {
+          "name": "Get my review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const questions = pm.response.code === 200 ? pm.response.json().data.questions : [];",
+                  "pm.collectionVariables.set(\"questionNoteId\", questions.length ? questions[0].id : \"\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "review"
+              ]
+            },
+            "description": "Pending suggestions with their notes, open follow-up questions, and notes waiting for suggestions. `count` is the \"Review 2\" number. Also remembers the first open question for the Notes requests."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes",
+      "item": [
+        {
+          "name": "Add a note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"course\",\n  \"body\": \"I finished Statistics 101 and used R for the final project.\"\n}"
+            },
+            "description": "category is course, project, work, or other. Try it as Jane."
+          }
+        },
+        {
+          "name": "Answer the open question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answered (201), or already answered or skipped (409)\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes/{{questionNoteId}}/answer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes",
+                "{{questionNoteId}}",
+                "answer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"project\",\n  \"body\": \"I built it with two classmates. I designed the database schema and the search.\"\n}"
+            },
+            "description": "Run \"Get my review\" first. Answers that question with a new note; answering or skipping it again returns 409. Only John has a question, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
+          }
+        },
+        {
+          "name": "Skip the open question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Skipped (200), or already answered (409)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes/{{questionNoteId}}/skip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes",
+                "{{questionNoteId}}",
+                "skip"
+              ]
+            },
+            "description": "Run \"Get my review\" first. Skipping or answering it again returns 409. Only John has a question, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
+          }
+        }
+      ]
     }
   ],
   "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "supabaseUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publishableKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "johnEmail",
+      "value": "john.doe@example.com",
+      "type": "string"
+    },
+    {
+      "key": "johnPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "janeEmail",
+      "value": "jane.doe@example.com",
+      "type": "string"
+    },
+    {
+      "key": "janePassword",
+      "value": "",
+      "type": "string"
+    },
     {
       "key": "accessToken",
       "value": "",
@@ -442,6 +627,11 @@
     },
     {
       "key": "jobId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "questionNoteId",
       "value": "",
       "type": "string"
     }

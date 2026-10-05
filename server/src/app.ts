@@ -8,8 +8,10 @@ import { requestId } from "./middleware/requestId";
 import { requestLogger } from "./middleware/requestLogger";
 import healthRoutes from "./routes/healthRoutes";
 import jobRoutes from "./routes/jobRoutes";
+import noteRoutes from "./routes/noteRoutes";
 import profileRoutes from "./routes/profileRoutes";
 import resumeRoutes from "./routes/resumeRoutes";
+import reviewRoutes from "./routes/reviewRoutes";
 import { HttpException } from "./utils/httpExceptions";
 
 const app = express();
@@ -34,6 +36,8 @@ app.use("/api/health", healthRoutes);
 app.use("/api/me", profileRoutes);
 app.use("/api/resume", resumeRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/notes", noteRoutes);
+app.use("/api/review", reviewRoutes);
 
 app.use((_req, _res, next) => {
   next(new HttpException(404, "The requested resource was not found"));

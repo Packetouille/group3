@@ -1,7 +1,6 @@
 import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from "sequelize";
 import { sequelize } from "..";
-
-export type NoteCategory = "course" | "project" | "work" | "other";
+import type { NoteCategory } from "../../schemas/note";
 
 export interface NoteModel extends Model<InferAttributes<NoteModel>, InferCreationAttributes<NoteModel>> {
   id: CreationOptional<string>;
