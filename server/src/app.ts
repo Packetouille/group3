@@ -7,6 +7,7 @@ import { rateLimiter } from "./middleware/rateLimiter";
 import { requestId } from "./middleware/requestId";
 import { requestLogger } from "./middleware/requestLogger";
 import healthRoutes from "./routes/healthRoutes";
+import profileRoutes from "./routes/profileRoutes";
 import { HttpException } from "./utils/httpExceptions";
 
 const app = express();
@@ -19,6 +20,7 @@ app.use(rateLimiter);
 app.use(express.json());
 
 app.use("/api/health", healthRoutes);
+app.use("/api/me", profileRoutes);
 
 app.use((_req, _res, next) => {
   next(new HttpException(404, "The requested resource was not found"));
