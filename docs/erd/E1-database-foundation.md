@@ -1,6 +1,6 @@
 # ERD — E1: Database and models
 
-**Status:** in progress; DB.1–DB.4 are done.\
+**Status:** done; DB.1–DB.5 are complete and the shared database is seeded.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the database schema, migrations, Sequelize models, JSON shape schemas,
@@ -453,7 +453,7 @@ without column types, and can't load the TypeScript schemas.
 - [x] A database test that seeds the test project, checks what the designs show
       (review count 2, three jobs each with a fit label) and that the data is
       consistent, then removes it.
-- [ ] Seed the shared database once (its migrations are already applied) and confirm
+- [x] Seed the shared database once (its migrations are already applied) and confirm
       RLS on every table there.
 - [x] Add the seed command to the README's "For developers" table.
 
