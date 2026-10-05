@@ -363,8 +363,8 @@ Target: finished by **October 12**, so feature epics start with the complete sch
 
 - [x] Create the test Supabase project and add `TEST_DATABASE_URL` to `.env` and
       `.env.example` (placeholder only).
-- [x] Add the `test` entry to `config.js` and npm scripts to migrate, undo, and seed
-      the test database.
+- [x] Add the `test` entry to `config.js` and npm scripts to migrate and undo the test
+      database. (DB.5 replaced the original seed script with `db:seed`.)
 - [x] Add the separate database test command with the safety check above.
 - [x] Create John Doe and Jane Doe in both projects' Authentication dashboards.
 
