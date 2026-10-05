@@ -77,7 +77,7 @@ the client doesn't log the student out. This needs:
 - **`SUPABASE_URL`** in `server/.env` (not secret; teammates add one line).
 
 **OpenAI: server-side only, through one small wrapper.**
-- `OPENAI_API_KEY` lives only in `server/.env` (and the deployed server), never in the
+- `OPENAI_API_KEY` lives only in `server/.env`, never in the
   client or the repo. The OpenAI project has a monthly budget limit.
 - The model is `gpt-6-luna`: OpenAI's most efficient current model ($0.10 / $0.50 per
   1M tokens, about a tenth of a cent per suggestion call), with strict JSON output. It is the default for an `OPENAI_MODEL` setting, so switching (for example
@@ -373,4 +373,5 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 Text-only AI edits for the MVP; job search from a curated employer list (no AI web
 search); comparisons drop bad parts instead of failing; another student's data returns
 404; no per-ticket dates. No Redis: one server process, in-memory rate limits and key
-cache, and AI calls within the request.
+cache, and AI calls within the request. No hosting: the app runs locally for the demo and
+the final presentation; the professor doesn't need a URL.
