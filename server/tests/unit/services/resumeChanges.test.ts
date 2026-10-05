@@ -152,4 +152,15 @@ describe("approvedValue", () => {
     };
     expect(approvedValue(addSkill, "PostgreSQL")).toEqual({ id: skill.id, name: "PostgreSQL" });
   });
+
+  it("returns 400 for an edit of an added item that has more than a name", () => {
+    const addProject: SuggestionChange = {
+      operation: "add_item",
+      target: { section: "projects" },
+      beforeValue: null,
+      proposedValue: { ...resume().projects[0]!, id: randomUUID() },
+    };
+    expect(statusOf(() => approvedValue(addProject, "My project"))).toBe(400);
+    expect(approvedValue(addProject)).toBe(addProject.proposedValue);
+  });
 });

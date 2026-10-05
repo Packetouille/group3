@@ -9,11 +9,16 @@ const conflict = (reason: string) =>
   new HttpException(409, `${reason} Reload your resume and review the suggestion again.`);
 
 /** The value to save: the proposal, or the student's edited text in place of the proposed text. */
-export function approvedValue({ operation, proposedValue }: SuggestionChange, editedText?: string): unknown {
-  if (editedText === undefined) return proposedValue;
-  if (operation === "append_bullet") return { ...proposedValue, text: editedText };
-  // The AI only adds skills and coursework, whose one text field is the name.
-  if (operation === "add_item") return { ...(proposedValue as object), name: editedText };
+export function approvedValue(change: SuggestionChange, editedText?: string): unknown {
+  if (editedText === undefined) return change.proposedValue;
+  if (change.operation === "append_bullet") return { ...change.proposedValue, text: editedText };
+  if (change.operation === "add_item") {
+    // Skills and coursework have one text field, the name; other added items can only be accepted as proposed.
+    if (!["skills", "coursework"].includes(change.target.section)) {
+      throw new HttpException(400, "This suggestion can't be edited. Accept or dismiss it.");
+    }
+    return { ...(change.proposedValue as object), name: editedText };
+  }
   return editedText;
 }
 

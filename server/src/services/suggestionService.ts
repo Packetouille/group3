@@ -48,12 +48,13 @@ export async function acceptSuggestion(
     }
 
     const now = new Date();
-    await resume.update({ document, version: resume.version + 1, savedAt: now }, { transaction });
+    const version = resume.version + 1;
+    await resume.update({ document, version, savedAt: now }, { transaction });
     await suggestion.update(
       {
         status: isDeepStrictEqual(value, change.proposedValue) ? "accepted" : "edited",
         approvedValue: value,
-        appliedResumeVersion: resume.version,
+        appliedResumeVersion: version,
         reviewedAt: now,
       },
       { transaction }

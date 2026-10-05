@@ -169,8 +169,11 @@ Export needs no endpoint: the client prints the resume from `GET /api/resume`.
   suggestion pending. An edited value is text only (the bullet text, or the item's text
   fields); the server keeps its own IDs, and an edit that doesn't fit returns 400. The
   decision is recorded with `applied_resume_version` in the same transaction.
-- **Repeated decisions:** repeating the same decision returns the saved result; a
-  different decision on a reviewed suggestion returns 409.
+- **Repeated decisions:** repeating an accept returns the current resume (the suggestion
+  isn't applied again, and a different edit is ignored); repeating a dismiss returns the
+  same dismissal; a different decision on a reviewed suggestion returns 409. Only skills
+  and coursework that the AI adds can be edited; other added items are accepted as
+  proposed or dismissed.
 - **Follow-up questions:** answering requires an open question on a note in the student's
   resume. The answer note gets `parent_note_id` and the category the student chose; it
   never gets its own follow-up question, so questions can't chain. Answer and skip lock
