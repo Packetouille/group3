@@ -7,7 +7,7 @@ import type { NoteInput } from "../schemas/note";
 import { HttpException } from "../utils/httpExceptions";
 import { findResume } from "./resumeService";
 
-const toNote = (note: NoteModel) => ({
+export const toNote = (note: NoteModel) => ({
   id: note.id,
   parentNoteId: note.parentNoteId,
   category: note.category,
@@ -18,8 +18,9 @@ const toNote = (note: NoteModel) => ({
   createdAt: note.createdAt,
 });
 
-const toSuggestion = (suggestion: SuggestionModel) => ({
+export const toSuggestion = (suggestion: SuggestionModel) => ({
   id: suggestion.id,
+  status: suggestion.status,
   title: suggestion.title,
   operation: suggestion.operation,
   target: suggestion.target,
@@ -29,12 +30,12 @@ const toSuggestion = (suggestion: SuggestionModel) => ({
   evidence: suggestion.evidence,
   baseResumeVersion: suggestion.baseResumeVersion,
   createdAt: suggestion.createdAt,
-  note: toNote(suggestion.Note!),
 });
 
 export type NoteView = ReturnType<typeof toNote>;
+export type SuggestionView = ReturnType<typeof toSuggestion>;
 
-const oldestFirst: Order = [
+export const oldestFirst: Order = [
   ["createdAt", "ASC"],
   ["id", "ASC"],
 ];
@@ -98,7 +99,7 @@ export async function getReview(studentId: string) {
   const questions = notes.filter((note) => note.followUpQuestion);
   return {
     count: suggestions.length + questions.length,
-    suggestions: suggestions.map(toSuggestion),
+    suggestions: suggestions.map((suggestion) => ({ ...toSuggestion(suggestion), note: toNote(suggestion.Note!) })),
     questions: questions.map(toNote),
     waitingNotes: notes.filter((note) => !note.generatedAt).map(toNote),
   };
