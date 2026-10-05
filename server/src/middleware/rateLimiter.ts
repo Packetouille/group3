@@ -15,7 +15,7 @@ function createLimiter({ windowMs, limit }: RateLimitConfig, keyGenerator?: (req
   return rateLimit({
     windowMs,
     limit,
-    ...(keyGenerator && { keyGenerator }),
+    keyGenerator,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: (req, _res, next) => {

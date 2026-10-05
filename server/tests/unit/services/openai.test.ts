@@ -17,11 +17,18 @@ describe("strictJsonSchema", () => {
     });
   });
 
-  it("rejects optional fields and objects that allow extra fields, at any depth", () => {
-    expect(() => strictJsonSchema(z.strictObject({ a: z.string().optional() }))).toThrow(/every field required/);
-    expect(() => strictJsonSchema(z.looseObject({ a: z.string() }))).toThrow(/strict objects/);
+  it("rejects what strict mode rejects: optional fields, extra fields, oneOf, and a non-object top level", () => {
+    expect(() => strictJsonSchema(z.strictObject({ a: z.string().optional() }))).toThrow(/can't be optional: a/);
+    expect(() => strictJsonSchema(z.looseObject({ a: z.string() }))).toThrow(/need strict objects/);
     const nested = z.strictObject({ items: z.array(z.strictObject({ b: z.number().optional() })) });
-    expect(() => strictJsonSchema(nested)).toThrow(/strict objects/);
+    expect(() => strictJsonSchema(nested)).toThrow(/can't be optional: b/);
+    const kinds = z.discriminatedUnion("kind", [
+      z.strictObject({ kind: z.literal("a") }),
+      z.strictObject({ kind: z.literal("b") }),
+    ]);
+    expect(() => strictJsonSchema(z.strictObject({ edit: kinds }))).toThrow(/oneOf/);
+    expect(() => strictJsonSchema(z.array(z.string()))).toThrow(/top level/);
+    expect(() => strictJsonSchema(z.strictObject({ value: z.union([z.string(), z.number()]) }))).not.toThrow();
   });
 });
 
@@ -69,24 +76,31 @@ describe("askOpenAI", () => {
   });
 
   it("returns 502 with the cause for an OpenAI error, refusal, incomplete answer, or malformed answer", async () => {
-    const replies = [
-      () => reply({ error: { message: "Incorrect API key provided" } }, 401),
-      () => {
-        const refusal = { type: "refusal", refusal: "I can't help with that." };
-        return reply({ ...completed(""), output: [{ type: "message", content: [refusal] }] });
-      },
-      () => {
-        const incomplete = { status: "incomplete", incomplete_details: { reason: "max_output_tokens" } };
-        return reply({ ...completed('{"greeting":'), ...incomplete });
-      },
-      () => reply(completed("not json")),
-      () => reply(completed(JSON.stringify({ greeting: "Hello" }))),
+    // Each bad reply must fail for its own reason, not a later one.
+    const replies: [() => unknown, RegExp][] = [
+      [() => reply({ error: { message: "Incorrect API key provided" } }, 401), /401: Incorrect API key/],
+      [
+        () => {
+          const refusal = { type: "refusal", refusal: "I can't help with that." };
+          return reply({ ...completed(""), output: [{ type: "message", content: [refusal] }] });
+        },
+        /refused/,
+      ],
+      [
+        () => {
+          const incomplete = { status: "incomplete", incomplete_details: { reason: "max_output_tokens" } };
+          return reply({ ...completed('{"greeting":'), ...incomplete });
+        },
+        /incomplete \(max_output_tokens\)/,
+      ],
+      [() => reply(completed("not json")), /not valid JSON/],
+      [() => reply(completed(JSON.stringify({ greeting: "Hello" }))), /invalid_type/],
     ];
-    for (const send of replies) {
+    for (const [send, reason] of replies) {
       send();
       const { statusCode, cause } = await failure();
       expect(statusCode).toBe(502);
-      expect(cause).toBeDefined();
+      expect(String(cause)).toMatch(reason);
     }
   });
 
@@ -99,7 +113,7 @@ describe("askOpenAI", () => {
   });
 
   it("returns 503 without a key, and never calls OpenAI", async () => {
-    const fetchMock = jest.spyOn(global, "fetch");
+    const fetchMock = jest.spyOn(global, "fetch").mockRejectedValue(new Error("fetch must not be called"));
     const noKey = createOpenAI({ apiKey: "", model: "gpt-test" });
     const call = noKey({ name: "greeting", instructions: "", input: "", schema, maxOutputTokens: 10 });
     await expect(call).rejects.toMatchObject({ statusCode: 503, message: "AI is not configured" });

@@ -6,21 +6,28 @@ import { logger } from "../../utils/logger";
 type JsonSchema = Record<string, unknown>;
 
 /**
- * Turns a flat Zod answer schema into the JSON schema OpenAI's strict mode accepts. Throws if an object allows
- * extra fields or has an optional field (strict mode needs every field; use .nullable() instead).
+ * Turns a flat Zod answer schema into the JSON schema OpenAI's strict mode accepts, and throws for anything strict
+ * mode rejects: a top level that isn't an object, objects that allow extra fields or have optional fields (use
+ * .nullable() instead), and oneOf/allOf/not (z.discriminatedUnion emits oneOf; z.union emits anyOf, which is fine).
  */
 export function strictJsonSchema(schema: z.ZodType): JsonSchema {
   const { $schema: _, ...json } = z.toJSONSchema(schema) as JsonSchema;
+  if (json.type !== "object") throw new Error("OpenAI answer schemas need an object at the top level");
   const check = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(check);
     if (!node || typeof node !== "object") return;
     const object = node as JsonSchema;
+    if (["oneOf", "allOf", "not"].some((keyword) => keyword in object)) {
+      throw new Error("OpenAI answer schemas can't use oneOf, allOf, or not; use z.union");
+    }
     if (object.type === "object") {
       const required = (object.required as string[] | undefined) ?? [];
       const fields = Object.keys((object.properties as JsonSchema | undefined) ?? {});
-      if (object.additionalProperties !== false || fields.some((field) => !required.includes(field))) {
-        throw new Error(`OpenAI answer schemas need strict objects with every field required: ${fields.join(", ")}`);
+      if (object.additionalProperties !== false) {
+        throw new Error(`OpenAI answer schemas need strict objects: ${fields.join(", ")}`);
       }
+      const optional = fields.filter((field) => !required.includes(field));
+      if (optional.length) throw new Error(`OpenAI answer fields can't be optional: ${optional.join(", ")}`);
     }
     Object.values(object).forEach(check);
   };
@@ -29,11 +36,12 @@ export function strictJsonSchema(schema: z.ZodType): JsonSchema {
 }
 
 export interface AskOptions<T extends z.ZodType> {
-  /** Names the answer format and the log line, e.g. "suggestions". */
+  /** Names the answer format and the log line, e.g. "suggestions": letters, digits, _ or -, up to 64. */
   name: string;
   instructions: string;
   input: string;
   schema: T;
+  /** Includes the model's reasoning tokens, so leave room above the answer's own size. */
   maxOutputTokens: number;
 }
 
@@ -43,7 +51,7 @@ interface OpenAIResponse {
   incomplete_details?: { reason?: string } | null;
   error?: { message?: string } | null;
   output?: { type: string; content?: { type: string; text?: string; refusal?: string }[] }[];
-  usage?: { input_tokens?: number; output_tokens?: number };
+  usage?: { input_tokens?: number; output_tokens?: number; output_tokens_details?: { reasoning_tokens?: number } };
 }
 
 // The cause (timeout, OpenAI's error, a refusal, a malformed answer) is logged with the 502 by the error handler.
@@ -56,6 +64,7 @@ export function createOpenAI({ apiKey, model }: { apiKey?: string; model: string
     options: AskOptions<T>
   ): Promise<{ answer: z.output<T>; model: string }> {
     if (!apiKey) throw new HttpException(503, "AI is not configured");
+    const schema = strictJsonSchema(options.schema);
     const started = Date.now();
     let response: Response;
     try {
@@ -71,7 +80,7 @@ export function createOpenAI({ apiKey, model }: { apiKey?: string; model: string
           store: false,
           max_output_tokens: options.maxOutputTokens,
           text: {
-            format: { type: "json_schema", name: options.name, schema: strictJsonSchema(options.schema), strict: true },
+            format: { type: "json_schema", name: options.name, schema, strict: true },
           },
         }),
         signal: AbortSignal.timeout(60_000),
@@ -81,21 +90,23 @@ export function createOpenAI({ apiKey, model }: { apiKey?: string; model: string
     }
 
     const body = (await response.json().catch(() => null)) as OpenAIResponse | null;
-    if (!response.ok || !body) {
-      throw unavailable(new Error(`OpenAI returned ${response.status}: ${body?.error?.message ?? "no details"}`));
-    }
     logger.info(
       {
         purpose: options.name,
-        model: body.model,
-        inputTokens: body.usage?.input_tokens,
-        outputTokens: body.usage?.output_tokens,
+        model: body?.model ?? model,
+        httpStatus: response.status,
+        inputTokens: body?.usage?.input_tokens,
+        outputTokens: body?.usage?.output_tokens,
+        reasoningTokens: body?.usage?.output_tokens_details?.reasoning_tokens,
         durationMs: Date.now() - started,
       },
       "OpenAI call"
     );
+    if (!response.ok || !body) {
+      throw unavailable(new Error(`OpenAI returned ${response.status}: ${body?.error?.message ?? "no details"}`));
+    }
     if (body.status !== "completed") {
-      const reason = body.incomplete_details?.reason ?? "no reason";
+      const reason = body.incomplete_details?.reason ?? body.error?.message ?? "no reason";
       throw unavailable(new Error(`OpenAI answer was ${body.status} (${reason})`));
     }
 
