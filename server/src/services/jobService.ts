@@ -1,6 +1,7 @@
-import type { Order } from "sequelize";
+import { literal, type Order } from "sequelize";
 import { JobMatch, ResumeAnalysis } from "../database/models";
 import type { JobMatchModel } from "../database/models/jobMatch";
+import type { AnalysisResult } from "../schemas/analysis";
 import { HttpException } from "../utils/httpExceptions";
 import { findResume } from "./resumeService";
 
@@ -35,11 +36,13 @@ export async function listJobs(studentId: string) {
     attributes: { exclude: ["descriptionText"] },
     order: [["position", "ASC"]],
   });
-  const comparisons = await ResumeAnalysis.findAll({
+  // Reads only the fit label of each comparison, not the whole result.
+  const comparisons = (await ResumeAnalysis.findAll({
     where: { jobMatchId: jobs.map((job) => job.id) },
-    attributes: ["jobMatchId", "resumeVersion", "result"],
+    attributes: ["jobMatchId", "resumeVersion", [literal("result->>'fitLabel'"), "fitLabel"]],
     order: newestFirst,
-  });
+    raw: true,
+  })) as unknown as { jobMatchId: string; resumeVersion: number; fitLabel: AnalysisResult["fitLabel"] }[];
 
   return {
     lastJobSearch: { searchedAt: search.searchedAt, filters: search.filters },
@@ -48,7 +51,7 @@ export async function listJobs(studentId: string) {
       return {
         ...toJob(job),
         latestComparison: latest
-          ? { fitLabel: latest.result.fitLabel, outOfDate: latest.resumeVersion !== resume.version }
+          ? { fitLabel: latest.fitLabel, outOfDate: latest.resumeVersion !== resume.version }
           : null,
       };
     }),
