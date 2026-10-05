@@ -1,7 +1,6 @@
 import { CreationOptional, DataTypes, InferAttributes, InferCreationAttributes, Model } from "sequelize";
 import { sequelize } from "..";
-
-export type TargetLevel = "internship" | "entry_level" | "both";
+import type { TargetLevel } from "../../schemas/profile";
 
 export interface StudentProfileModel
   extends Model<InferAttributes<StudentProfileModel>, InferCreationAttributes<StudentProfileModel>> {

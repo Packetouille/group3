@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** in progress; API.1 is done.\
+**Status:** in progress; API.1 and API.2 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -135,8 +135,8 @@ All require `authenticate`. Bodies and responses use camelCase.
 | Method and path | Purpose | Success |
 | --- | --- | --- |
 | `GET /api/me` | Profile, or `{ profile: null }` before setup | 200 |
-| `POST /api/me` | First-login setup: profile plus empty resume in one transaction; repeating it (even simultaneously) returns the existing profile | 201 / 200 |
-| `PATCH /api/me` | Display name, target role and level, remote preference, onboarding complete | 200 |
+| `POST /api/me` | First-login setup `{ displayName }`: profile plus empty resume in one transaction; repeating it (even simultaneously) returns the existing profile | 201 / 200 |
+| `PATCH /api/me` | Any of `displayName`, `targetRole` (or null), `targetLevel`, `openToRemote`, and `onboardingComplete: true` (keeps the first completion time); 404 before setup | 200 |
 | `GET /api/resume` | `{ document, version, savedAt }` | 200 |
 | `PUT /api/resume` | Save `{ document, version }`; only if `version` is still current, otherwise 409 (the client reloads) | 200 |
 | `POST /api/notes` | Save a note (category, body) | 201 |
@@ -302,14 +302,14 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### API.2 Profile and setup
 
-- [ ] `GET`, `POST`, and `PATCH /api/me`, with request schemas.
-- [ ] Setup creates the profile and an empty resume together; repeating it, including two
+- [x] `GET`, `POST`, and `PATCH /api/me`, with request schemas.
+- [x] Setup creates the profile and an empty resume together; repeating it, including two
       requests at once, returns the existing profile (a unique-key conflict is caught).
-- [ ] Turn off "Confirm email" in both Supabase projects' Auth settings (manual step, from
+- [x] Turn off "Confirm email" in both Supabase projects' Auth settings (manual step, from
       E1's notes).
-- [ ] Tests, including setup twice and a token whose Auth user was deleted (the foreign
+- [x] Tests, including setup twice and a token whose Auth user was deleted (the foreign
       key rejects the profile: 401).
-- [ ] Manual check in Postman: log in as John and call `GET /api/me` (the first protected
+- [x] Manual check in Postman: log in as John and call `GET /api/me` (the first protected
       endpoint) end to end.
 
 ### API.3 Resume

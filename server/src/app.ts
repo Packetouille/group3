@@ -7,6 +7,7 @@ import { rateLimiter } from "./middleware/rateLimiter";
 import { requestId } from "./middleware/requestId";
 import { requestLogger } from "./middleware/requestLogger";
 import healthRoutes from "./routes/healthRoutes";
+import profileRoutes from "./routes/profileRoutes";
 import { HttpException } from "./utils/httpExceptions";
 
 const app = express();
@@ -16,9 +17,18 @@ app.use(cors({ origin: env.CORS_ORIGINS }));
 app.use(requestId);
 app.use(requestLogger);
 app.use(rateLimiter);
-app.use(express.json());
+app.use(
+  express.json({
+    // Postgres can't store the NUL character, so reject it as a bad request rather than fail on save.
+    reviver: (_key, value) => {
+      if (typeof value === "string" && value.includes("\0")) throw new SyntaxError("Text can't contain NUL characters");
+      return value;
+    },
+  })
+);
 
 app.use("/api/health", healthRoutes);
+app.use("/api/me", profileRoutes);
 
 app.use((_req, _res, next) => {
   next(new HttpException(404, "The requested resource was not found"));
