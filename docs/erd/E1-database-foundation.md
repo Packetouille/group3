@@ -191,6 +191,8 @@ Conventions for every table:
 | `open_to_remote` | boolean | Default `false` |
 | `onboarding_completed_at` | timestamptz | Optional; null until setup is finished |
 
+The name is historical: anyone with an account gets a profile, not only students.
+
 ### 2. `resumes`
 
 | Column | Type | Rules |
