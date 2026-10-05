@@ -14,6 +14,7 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
   DATABASE_URL: z.url(),
+  SUPABASE_URL: z.httpUrl().transform((url) => new URL(url).origin),
   CORS_ORIGINS: z
     .string()
     .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean))

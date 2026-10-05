@@ -4,8 +4,7 @@ import { defaultRateLimit, endpointRateLimits, rateLimitSkipPaths, type RateLimi
 import { HttpException } from "../utils/httpExceptions";
 import { logger } from "../utils/logger";
 
-// ponytail: in-memory counters, so limits reset on restart and aren't shared across server
-// instances. Fine for one server; switch to a shared store (e.g. Redis) if we run several.
+// In-memory counters: they reset on restart, which is fine for the single local server.
 function createLimiter({ windowMs, limit }: RateLimitConfig) {
   return rateLimit({
     windowMs,

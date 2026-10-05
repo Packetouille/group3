@@ -11,9 +11,6 @@ import { HttpException } from "./utils/httpExceptions";
 
 const app = express();
 
-// When deployed behind a hosting proxy, add app.set("trust proxy", 1) so rate limiting
-// sees each client's IP instead of the proxy's.
-
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGINS }));
 app.use(requestId);

@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** proposed; implementation has not started.\
+**Status:** in progress; API.1 is done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -278,28 +278,27 @@ ready.
 
 ### API.1 Authentication and test setup
 
-- [ ] Add `jose@^5` and `SUPABASE_URL` (env schema, `.env.example`, README setup step).
-- [ ] `verifyAccessToken` with `createRemoteJWKSet`: verify the ES256 signature, issuer,
+- [x] Add `jose@^5` and `SUPABASE_URL` (env schema, `.env.example`, README setup step).
+- [x] `verifyAccessToken` with `createRemoteJWKSet`: verify the ES256 signature, issuer,
       audience, and expiry; reject anonymous users; return the user ID from `sub`;
       throw a "keys unavailable" error when the key set can't be fetched.
-- [ ] `authenticate` middleware: read the `Bearer` token, call `verifyAccessToken`, set
+- [x] `authenticate` middleware: read the `Bearer` token, call `verifyAccessToken`, set
       `req.user`, or respond 401 (missing header, malformed, forged, expired, anonymous,
       wrong project) or 503 (keys unavailable); `req.user` typing.
-- [ ] Unit tests for the verifier with a locally generated key pair: valid, expired,
+- [x] Unit tests for the verifier with a locally generated key pair: valid, expired,
       wrong issuer, wrong audience, wrong signature, unsupported algorithm, anonymous.
-- [ ] One manual check with a real token from the test project (log in as John through
-      Supabase's Auth API) to confirm the claims match what the verifier expects.
-- [ ] `tests/api/` harness: start the app, mock verification, re-seed and clean up John
+- [x] A real token from Group 3 (John, from Postman) passes `verifyAccessToken`, and a
+      tampered copy gets 401.
+- [x] `tests/api/` harness: start the app, mock verification, re-seed and clean up John
       and Jane; add `tests/api/` to `jest.db.config.js` and skip it in `jest.config.js`.
-- [ ] The Postman collection and environment template with the "Auth" folder and the
+- [x] The Postman collection and environment template with the "Auth" folder and the
       health request, and a README section on importing them.
-- [ ] Rename `getHealth` to `getHealthHandler`; replace the two `ponytail:` code comments
+- [x] Rename `getHealth` to `getHealthHandler`; replace the two `ponytail:` code comments
       (the global CLAUDE.md rule) with plain one-line notes; remove the "when deployed"
       proxy note in `app.ts` (the app isn't hosted).
 
 **Done when:** a request with a valid Supabase token reaches a handler with `req.user.id`,
-and every other token gets 401 (or 503 when the keys are unavailable), including from
-Postman after logging in as John.
+and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### API.2 Profile and setup
 
@@ -310,6 +309,8 @@ Postman after logging in as John.
       E1's notes).
 - [ ] Tests, including setup twice and a token whose Auth user was deleted (the foreign
       key rejects the profile: 401).
+- [ ] Manual check in Postman: log in as John and call `GET /api/me` (the first protected
+      endpoint) end to end.
 
 ### API.3 Resume
 
