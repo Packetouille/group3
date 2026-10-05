@@ -19,12 +19,14 @@ const ai = jest.mocked(askOpenAI);
 let api: Api;
 let resumeId: string;
 let doc: ResumeDocument;
+let version: number;
 
 beforeAll(async () => {
   api = await startApi();
   const resume = (await Resume.findOne({ where: { studentId: api.johnId } }))!;
   resumeId = resume.id;
   doc = resume.document;
+  version = resume.version;
 });
 
 beforeEach(() => ai.mockReset());
@@ -33,7 +35,7 @@ afterAll(() => api?.stop());
 
 interface GeneratedJson {
   note: { id: string; followUpQuestion: string | null; generatedAt: string | null };
-  suggestions: { title: string; status: string; operation: string; proposedValue: unknown; baseResumeVersion: number }[];
+  suggestions: { title: string; status: string; operation: string; baseResumeVersion: number }[];
 }
 
 const dataOf = async (res: Response) => ((await res.json()) as { data: GeneratedJson }).data;
@@ -43,6 +45,7 @@ const answerWith = (answer: SuggestionsAnswer) => ai.mockResolvedValue({ answer,
 const addNote = async (body: string) => (await Note.create({ resumeId, category: "project", body })).id;
 
 const tracker = () => doc.projects[0]!;
+const zxingNote = "I added barcode scanning to the Campus Inventory Tracker with the ZXing library and SQL.";
 type Edit = SuggestionsAnswer["edits"][number];
 const edit = (overrides: Partial<Edit>): Edit => ({
   operation: "append_bullet",
@@ -62,7 +65,7 @@ it("requires a sign-in", async () => {
 });
 
 it("saves the edits that pass every check and the follow-up question", async () => {
-  const noteId = await addNote("I added barcode scanning to the Campus Inventory Tracker with the ZXing library and SQL.");
+  const noteId = await addNote(zxingNote);
   answerWith({
     edits: [
       edit({}),
@@ -75,17 +78,21 @@ it("saves the edits that pass every check and the follow-up question", async () 
   const { note, suggestions } = await dataOf(res);
   expect(note).toMatchObject({ id: noteId, followUpQuestion: "Which parts of the scanning did you build?" });
   expect(note.generatedAt).toEqual(expect.any(String));
-  expect(suggestions.map(({ operation, status, baseResumeVersion }) => ({ operation, status, baseResumeVersion }))).toEqual([
-    { operation: "append_bullet", status: "pending", baseResumeVersion: 2 },
-    { operation: "add_item", status: "pending", baseResumeVersion: 2 },
+  const saved = suggestions.map(({ operation, status, baseResumeVersion: base }) => ({ operation, status, base }));
+  expect(saved).toEqual([
+    { operation: "append_bullet", status: "pending", base: version },
+    { operation: "add_item", status: "pending", base: version },
   ]);
-  expect((await Note.findByPk(noteId))!.get({ plain: true })).toMatchObject({ model: "gpt-test", promptVersion: "suggestions-v1" });
+  expect((await Note.findByPk(noteId))!.get({ plain: true })).toMatchObject({
+    model: "gpt-test",
+    promptVersion: "suggestions-v1",
+  });
   expect(ai).toHaveBeenCalledTimes(1);
 });
 
 // An answer is cut to three edits, so the five bad ones are split over two notes.
 it("drops an invented quote, an unknown target, an invalid value, an added number, and a duplicate skill", async () => {
-  const noteId = await addNote("I added barcode scanning to the Campus Inventory Tracker with the ZXing library and SQL.");
+  const noteId = await addNote(zxingNote);
   answerWith({
     edits: [
       edit({ quote: "I built a mobile app for the library" }),
@@ -96,7 +103,7 @@ it("drops an invented quote, an unknown target, an invalid value, an added numbe
   });
   expect((await dataOf(await generate(noteId))).suggestions).toEqual([]);
 
-  const second = await addNote("I added barcode scanning to the Campus Inventory Tracker with the ZXing library and SQL.");
+  const second = await addNote(zxingNote);
   answerWith({
     edits: [
       edit({ text: "Added barcode scanning that cut check-in time by 40%." }),
@@ -177,6 +184,42 @@ it("saves one result when two requests for the same note arrive together", async
   const responses = await Promise.all(pending);
   expect(responses.map((res) => res.status).sort()).toEqual([200, 201]);
   expect(await Suggestion.count({ where: { noteId } })).toBe(1);
+  expect(ai).toHaveBeenCalledTimes(2); // both reached OpenAI, so the save itself had to catch the second
+});
+
+it("checks the edits against the resume as it is when saving, in case the student saved during the call", async () => {
+  const noteId = await addNote("I added barcode scanning to the Campus Inventory Tracker last week.");
+  const bulletId = tracker().bullets[0]!.id;
+  const rewrite = edit({ operation: "replace_bullet", bulletId, text: "Built a tracker with barcode scanning." });
+  ai.mockImplementation(async () => {
+    // The student saves a new bullet while OpenAI is answering.
+    const current = (await Resume.findByPk(resumeId))!;
+    const document = structuredClone(current.document);
+    document.projects[0]!.bullets[0]!.text = "Built an inventory app with React.";
+    await current.update({ document, version: current.version + 1 });
+    return { answer: { edits: [rewrite, edit({})], followUpQuestion: null }, model: "gpt-test" } as never;
+  });
+  const { suggestions } = await dataOf(await generate(noteId));
+  const saved = (await Resume.findByPk(resumeId))!;
+  expect(suggestions.map((suggestion) => suggestion.operation)).toEqual(["replace_bullet", "append_bullet"]);
+  expect(suggestions.every((suggestion) => suggestion.baseResumeVersion === saved.version)).toBe(true);
+  const replaced = (await Suggestion.findOne({ where: { noteId, operation: "replace_bullet" } }))!;
+  expect(replaced.beforeValue).toBe("Built an inventory app with React.");
+});
+
+it("returns 404 when the note is deleted during the call", async () => {
+  const noteId = await addNote("I added barcode scanning to the Campus Inventory Tracker last week.");
+  ai.mockImplementation(async () => {
+    await Note.destroy({ where: { id: noteId } });
+    return { answer: { edits: [edit({})], followUpQuestion: null }, model: "gpt-test" } as never;
+  });
+  expect((await generate(noteId)).status).toBe(404);
+});
+
+it("drops an overlong follow-up question", async () => {
+  const noteId = await addNote("I worked on my project more this week.");
+  answerWith({ edits: [], followUpQuestion: `What did you add? ${"Tell me more. ".repeat(30)}` });
+  expect((await dataOf(await generate(noteId))).note.followUpQuestion).toBeNull();
 });
 
 it("returns 404 for another student's note or an unknown ID, and 400 for a malformed ID", async () => {

@@ -41,12 +41,13 @@ router.post(
   )
 );
 
-// Calls OpenAI, so each student also has an hourly limit.
+// Calls OpenAI, so each student also has an hourly limit. A repeat (200) returns the saved result without a call,
+// so it doesn't count.
 router.post(
   "/:id/suggestions",
   authenticate,
   validate({ params: idParamsSchema }),
-  createStudentLimiter(),
+  createStudentLimiter({ skipSuccessfulRequests: true, requestWasSuccessful: (_req, res) => res.statusCode === 200 }),
   createHandler(
     (req) => ({ requestId: req.requestId, userId: req.user!.id, noteId: (req.params as IdParams).id }),
     generateSuggestionsHandler

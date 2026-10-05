@@ -119,14 +119,19 @@ export async function generateSuggestions(studentId: string, noteId: string): Pr
     schema: suggestionsAnswerSchema,
     maxOutputTokens: 4000,
   });
-  const checked = checkEdits(answer.edits, resume.document, earlier ? [note, earlier] : [note]);
-  logger.info({ noteId: note.id, proposed: answer.edits.length, kept: checked.length }, "Suggestions checked");
-  // Answers never get their own question, so questions can't chain.
-  const question = note.parentNoteId ? null : answer.followUpQuestion?.trim() || null;
+  // Answers never get their own question, so questions can't chain; an overlong question is dropped.
+  const asked = answer.followUpQuestion?.replace(/\s+/g, " ").trim();
+  const question = note.parentNoteId || !asked || asked.length > 300 ? null : asked;
 
   return sequelize.transaction(async (transaction) => {
-    const locked = (await Note.findByPk(note.id, { lock: transaction.LOCK.UPDATE, transaction }))!;
+    const locked = await Note.findByPk(note.id, { lock: transaction.LOCK.UPDATE, transaction });
+    if (!locked) throw new HttpException(404, "Note not found"); // deleted during the call
     if (locked.generatedAt) return savedResult(locked, transaction); // another request saved first
+
+    // Check against the resume as it is now, in case the student saved it during the call.
+    const current = (await Resume.findByPk(resume.id, { transaction }))!;
+    const checked = checkEdits(answer.edits, current.document, earlier ? [note, earlier] : [note]);
+    logger.info({ noteId: note.id, proposed: answer.edits.length, kept: checked.length }, "Suggestions checked");
 
     const now = new Date();
     await locked.update(
@@ -141,7 +146,7 @@ export async function generateSuggestions(studentId: string, noteId: string): Pr
           title,
           rationale,
           evidence,
-          baseResumeVersion: resume.version,
+          baseResumeVersion: current.version,
           ...change,
           // A millisecond apart, so the review lists them in the AI's order.
           createdAt: new Date(now.getTime() + index),

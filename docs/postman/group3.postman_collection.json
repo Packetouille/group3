@@ -511,7 +511,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Generated (201), or already generated (200)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                  "pm.test(\"Generated (201), or already generated (200)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const suggestions = pm.response.code < 300 ? pm.response.json().data.suggestions : [];",
+                  "if (suggestions.length) pm.collectionVariables.set(\"suggestionId\", suggestions[0].id);"
                 ]
               }
             }
@@ -531,7 +533,7 @@
                 "suggestions"
               ]
             },
-            "description": "Run \"Add a note\" first. Calls OpenAI (a real, paid call of well under a cent) for edits and a follow-up question, keeps only the edits that pass the server's checks, and saves them. Asking again returns the saved result without calling OpenAI. Limited to 20 calls per student per hour."
+            "description": "Run \"Add a note\" first. Calls OpenAI (a real, paid call of well under a cent) for edits and a follow-up question, keeps only the edits that pass the server's checks, and saves them. Asking again returns the saved result without calling OpenAI. Limited to 20 calls per student per hour. Also remembers the first new suggestion for the Suggestions requests."
           }
         },
         {

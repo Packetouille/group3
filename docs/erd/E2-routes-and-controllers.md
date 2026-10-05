@@ -189,11 +189,19 @@ Export needs no endpoint: the client prints the resume from `GET /api/resume`.
   edits are dropped, not saved. One short transaction locks the note and saves the
   suggestions, the question, and `generated_at`; if another request already did, return
   the saved result. A vague note may produce only a question or nothing. A failed call
-  leaves the note ready to retry. Details: at most three edits are kept; a quote needs at
-  least three words and is compared ignoring case, spacing, and curly quotes; `set_field`
-  covers contact location, education school, degree, and major, project name and context,
-  and job title, organization, and location; a new skill or course must be named in the
-  note as a whole word; numbers are written digits, compared by value.
+  leaves the note ready to retry.
+  Details: at most three edits are kept. A quote must be whole words from a note
+  (at least three, or the whole note if it's shorter), compared ignoring case, spacing,
+  curly quotes, and full-width characters. `set_field` covers contact location, education
+  school, degree, and major, project name and context, and job title, organization, and
+  location; a field value (except a project's context) and a new skill or course must
+  appear in the notes as whole words. Numbers in digits (with an attached % or x) or in
+  words ("forty", "hundreds", "doubled", "percent") must appear in the notes or the
+  resume's text, not counting dates or contact details. Repeated or conflicting edits, a
+  bullet the item already has, and bullets over 300 characters are dropped. Edits are
+  checked against the resume as it is when saving, and only the contact location is sent
+  to OpenAI. A bullet's wording can't be fully checked; its quote and numbers are. A
+  repeat doesn't count against the per-student limit.
 - **Comparison:** send the current resume and the saved posting text. Check every
   requirement: its posting quote appears in `description_text`, and each piece of resume
   evidence names an item that exists and quotes text that appears in the named field or
