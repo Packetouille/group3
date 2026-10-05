@@ -576,6 +576,41 @@
   ],
   "variable": [
     {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "supabaseUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publishableKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "johnEmail",
+      "value": "john.doe@example.com",
+      "type": "string"
+    },
+    {
+      "key": "johnPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "janeEmail",
+      "value": "jane.doe@example.com",
+      "type": "string"
+    },
+    {
+      "key": "janePassword",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "accessToken",
       "value": "",
       "type": "string"
