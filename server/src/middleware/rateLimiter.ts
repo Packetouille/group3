@@ -1,14 +1,21 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
-import { defaultRateLimit, endpointRateLimits, rateLimitSkipPaths, type RateLimitConfig } from "../config/rateLimiter";
+import {
+  defaultRateLimit,
+  endpointRateLimits,
+  rateLimitSkipPaths,
+  type RateLimitConfig,
+  studentRateLimit,
+} from "../config/rateLimiter";
 import { HttpException } from "../utils/httpExceptions";
 import { logger } from "../utils/logger";
 
 // In-memory counters: they reset on restart, which is fine for the single local server.
-function createLimiter({ windowMs, limit }: RateLimitConfig) {
+function createLimiter({ windowMs, limit }: RateLimitConfig, keyGenerator?: (req: Request) => string) {
   return rateLimit({
     windowMs,
     limit,
+    ...(keyGenerator && { keyGenerator }),
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: (req, _res, next) => {
@@ -33,3 +40,6 @@ export const rateLimiter: RequestHandler = (req, res, next) => {
   const limiter = endpointLimiters.get(`${req.method} ${req.path}`) ?? defaultLimiter;
   return limiter(req, res, next);
 };
+
+/** Limits each signed-in student; use after authenticate. Each route that creates one keeps its own count. */
+export const createStudentLimiter = () => createLimiter(studentRateLimit, (req) => req.user!.id);

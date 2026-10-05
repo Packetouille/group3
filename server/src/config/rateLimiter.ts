@@ -11,3 +11,6 @@ export const defaultRateLimit: RateLimitConfig = { windowMs: 60_000, limit: 100 
 export const endpointRateLimits: Record<string, RateLimitConfig> = {};
 
 export const rateLimitSkipPaths: readonly string[] = ["/api/health"];
+
+// Per student, for each AI endpoint and job search: they cost money or call many job boards.
+export const studentRateLimit: RateLimitConfig = { windowMs: 60 * 60_000, limit: 20 };
