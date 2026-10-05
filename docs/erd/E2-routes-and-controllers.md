@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** in progress; API.1–API.6 are done; AI.1–AI.3 and API.7 remain.\
+**Status:** in progress; API.1–API.6 and AI.1 are done; AI.2, AI.3, and API.7 remain.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -126,7 +126,7 @@ with fixed paths can be tightened in `src/config/rateLimiter.ts` with keys like
 `"POST /api/notes"`. The two AI endpoints cost money and job search downloads many job
 boards, so those three also get a per-student limiter (keyed by `req.user.id`, applied
 after `authenticate`), which also works for paths with an ID; starting limit 20 calls per
-student per hour, adjustable in config.
+student per hour for each of the three, adjustable in config.
 
 ## Endpoints
 
@@ -346,16 +346,16 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### AI.1 OpenAI wrapper and limits
 
-- [ ] `OPENAI_API_KEY` and `OPENAI_MODEL` (default `gpt-6-luna`) in the env schema and
+- [x] `OPENAI_API_KEY` and `OPENAI_MODEL` (default `gpt-6-luna`) in the env schema and
       `.env.example`; confirm with one real call that the model supports strict
       structured output.
-- [ ] The `fetch` wrapper with the settings under "OpenAI", reading the `message` output
+- [x] The `fetch` wrapper with the settings under "OpenAI", reading the `message` output
       item, and logging model, tokens, and duration.
-- [ ] A helper that turns a Zod answer schema into OpenAI's strict JSON schema, with a
+- [x] A helper that turns a Zod answer schema into OpenAI's strict JSON schema, with a
       unit test that every object is strict and fully required.
-- [ ] Per-student limiter for the AI endpoints and job search, configured in
+- [x] Per-student limiter for the AI endpoints and job search, configured in
       `src/config/rateLimiter.ts`.
-- [ ] Unit tests with mocked `fetch`: success, OpenAI error, refusal, incomplete answer,
+- [x] Unit tests with mocked `fetch`: success, OpenAI error, refusal, incomplete answer,
       timeout, malformed answer, no key.
 
 ### AI.2 Suggestions and follow-up questions
