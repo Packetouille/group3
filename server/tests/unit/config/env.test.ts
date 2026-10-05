@@ -2,6 +2,7 @@ import { envSchema } from "../../../src/config/env";
 
 const valid = {
   DATABASE_URL: "postgresql://user:pass@db.example.com:5432/postgres",
+  SUPABASE_URL: "https://project.supabase.co",
   CORS_ORIGINS: "http://localhost:5173",
 };
 
@@ -17,8 +18,14 @@ describe("envSchema", () => {
     expect(result.data?.CORS_ORIGINS).toEqual(["https://a.com", "https://b.com"]);
   });
 
+  it("keeps only the origin of SUPABASE_URL and requires http(s)", () => {
+    const result = envSchema.safeParse({ ...valid, SUPABASE_URL: "https://Project.supabase.co/rest/v1/" });
+    expect(result.data?.SUPABASE_URL).toBe("https://project.supabase.co");
+    expect(envSchema.safeParse({ ...valid, SUPABASE_URL: "ftp://project.supabase.co" }).success).toBe(false);
+  });
+
   it("rejects a missing DATABASE_URL", () => {
-    const result = envSchema.safeParse({ CORS_ORIGINS: valid.CORS_ORIGINS });
+    const result = envSchema.safeParse({ SUPABASE_URL: valid.SUPABASE_URL, CORS_ORIGINS: valid.CORS_ORIGINS });
     expect(result.success).toBe(false);
   });
 
