@@ -14,7 +14,8 @@
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
     "db:migration:generate": "sequelize-cli migration:generate --name",
     "db:migrate:test": "sequelize-cli db:migrate --env test",
-    "db:migrate:undo:test": "sequelize-cli db:migrate:undo --env test"
+    "db:migrate:undo:test": "sequelize-cli db:migrate:undo --env test",
+    "db:seed": "tsx src/database/seed.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
