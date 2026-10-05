@@ -6,7 +6,7 @@ also include an entity relationship diagram.
 
 | Document | Status | Branch |
 | --- | --- | --- |
-| [E1 — Database and models](E1-database-foundation.md) | Proposed | `spike-database` |
+| [E1 — Database and models](E1-database-foundation.md) | Done | merged to `main` |
 
 The project targets a short demo on **November 3, 2026** and the completed MVP on
 **December 1, 2026**. E1 covers only the database and models; routes, controllers,
