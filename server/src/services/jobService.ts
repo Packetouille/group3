@@ -1,3 +1,4 @@
+import type { Order } from "sequelize";
 import { JobMatch, ResumeAnalysis } from "../database/models";
 import type { JobMatchModel } from "../database/models/jobMatch";
 import { HttpException } from "../utils/httpExceptions";
@@ -14,7 +15,14 @@ const toJob = (job: JobMatchModel) => ({
   roleLevel: job.roleLevel,
   sourceUrl: job.sourceUrl,
   publishedAt: job.publishedAt,
+  searchedAt: job.searchedAt,
 });
+
+// The ID breaks ties, so the list and the detail always pick the same comparison.
+const newestFirst: Order = [
+  ["createdAt", "DESC"],
+  ["id", "DESC"],
+];
 
 /** The jobs from the student's latest search, in order, each with its latest comparison's fit label. */
 export async function listJobs(studentId: string) {
@@ -30,7 +38,7 @@ export async function listJobs(studentId: string) {
   const comparisons = await ResumeAnalysis.findAll({
     where: { jobMatchId: jobs.map((job) => job.id) },
     attributes: ["jobMatchId", "resumeVersion", "result"],
-    order: [["createdAt", "DESC"]],
+    order: newestFirst,
   });
 
   return {
@@ -53,7 +61,7 @@ export async function getJob(studentId: string, jobId: string) {
   const job = await JobMatch.findOne({ where: { id: jobId, resumeId: resume.id } });
   if (!job) throw new HttpException(404, "Job not found");
 
-  const latest = await ResumeAnalysis.findOne({ where: { jobMatchId: job.id }, order: [["createdAt", "DESC"]] });
+  const latest = await ResumeAnalysis.findOne({ where: { jobMatchId: job.id }, order: newestFirst });
   return {
     job: { ...toJob(job), descriptionText: job.descriptionText },
     comparison: latest && {

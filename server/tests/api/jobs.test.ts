@@ -70,7 +70,14 @@ describe("GET /api/jobs/:id", () => {
       job: JobJson;
       comparison: { result: { fitLabel: string }; resumeSavedAt: string; resumeSnapshot: { contact: { fullName: string } }; outOfDate: boolean };
     }>(res);
-    expect(job).toMatchObject({ id: first!.id, title: "Software Engineering Intern", source: "demo" });
+    expect(job).toMatchObject({
+      id: first!.id,
+      title: "Software Engineering Intern",
+      source: "demo",
+      searchedAt: "2026-10-01T18:30:00.000Z",
+    });
+    expect(job).not.toHaveProperty("resumeId");
+    expect(comparison).not.toHaveProperty("model");
     expect(job.descriptionText).toEqual(expect.any(String));
     expect(comparison).toMatchObject({
       result: { fitLabel: "good" },
@@ -96,6 +103,8 @@ describe("after John's data changes", () => {
     const { id: _id, createdAt: _createdAt, ...copy } = seeded!.get({ plain: true });
     await ResumeAnalysis.create({ ...copy, result: { ...copy.result, fitLabel: "strong" } });
     expect((await johnsJobs())[0]!.latestComparison).toEqual({ fitLabel: "strong", outOfDate: false });
+    const res = await api.request(`/api/jobs/${first!.id}`, { as: api.johnId });
+    expect((await dataOf<{ comparison: { result: { fitLabel: string } } }>(res)).comparison.result.fitLabel).toBe("strong");
   });
 
   it("lists only the latest search, not older ones", async () => {
@@ -120,5 +129,23 @@ describe("after John's data changes", () => {
     expect(jobs.every((job) => job.latestComparison?.outOfDate)).toBe(true);
     const res = await api.request(`/api/jobs/${jobs[0]!.id}`, { as: api.johnId });
     expect((await dataOf<{ comparison: { outOfDate: boolean } }>(res)).comparison.outOfDate).toBe(true);
+  });
+
+  it("shows a job that hasn't been compared yet with no comparison", async () => {
+    const resume = await Resume.findOne({ where: { studentId: api.johnId } });
+    const uncompared = await JobMatch.create({
+      resumeId: resume!.id,
+      batchId: resume!.lastJobSearch!.batchId,
+      position: 4,
+      source: "demo",
+      title: "QA Intern",
+      company: "Acme Health",
+      sourceUrl: "https://example.com/jobs/qa-intern",
+      descriptionText: "A posting with no comparison yet.",
+      searchedAt: new Date("2026-10-01T18:30:00Z"),
+    });
+    expect((await johnsJobs()).find((job) => job.id === uncompared.id)?.latestComparison).toBeNull();
+    const res = await api.request(`/api/jobs/${uncompared.id}`, { as: api.johnId });
+    expect((await dataOf<{ comparison: unknown }>(res)).comparison).toBeNull();
   });
 });

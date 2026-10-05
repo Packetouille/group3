@@ -148,7 +148,7 @@ All require `authenticate`. Bodies and responses use camelCase.
 | `POST /api/suggestions/:id/dismiss` | Record `dismissed`; the resume is unchanged | 200 |
 | `POST /api/jobs/search` | Search the employer list's job boards with filters `{ roleLevel, location, openToRemote }` (defaults from the profile) and save the best 3–5 as a new search | 201 |
 | `GET /api/jobs` | `lastJobSearch` (`{ searchedAt, filters }`, or null before the first search) and its jobs in order, each with `source` (for the demo label) and `latestComparison` (`{ fitLabel, outOfDate }`, or null); 404 before setup | 200 |
-| `GET /api/jobs/:id` | `{ job, comparison }`: one job with its posting text, and its latest full comparison (or null) with that comparison's resume snapshot (to label the evidence) and `outOfDate`; another student's job is 404 | 200 |
+| `GET /api/jobs/:id` | `{ job, comparison }`: one job with its posting text and search time, and its latest full comparison (or null) with that comparison's resume snapshot (to label the evidence) and `outOfDate`; another student's job is 404 | 200 |
 | `POST /api/jobs/:id/comparison` | **AI:** compare the current resume with the job and save the result; if the latest comparison already uses the current resume version, return it instead | 201 / 200 |
 
 Export needs no endpoint: the client prints the resume from `GET /api/resume`.
