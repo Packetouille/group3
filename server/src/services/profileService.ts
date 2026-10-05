@@ -22,9 +22,9 @@ export async function setUpProfile(
 ): Promise<{ profile: Profile; created: boolean }> {
   try {
     const profile = await sequelize.transaction(async (transaction) => {
-      const created = await StudentProfile.create({ id: studentId, displayName }, { transaction });
+      const newProfile = await StudentProfile.create({ id: studentId, displayName }, { transaction });
       await Resume.create({ studentId, document: emptyResumeDocument() }, { transaction });
-      return created;
+      return newProfile;
     });
     return { profile: toProfile(profile), created: true };
   } catch (error) {

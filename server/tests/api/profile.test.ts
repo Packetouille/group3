@@ -43,7 +43,8 @@ describe("GET /api/me", () => {
   });
 
   it("returns a null profile before setup", async () => {
-    const res = await api.request("/api/me", { as: deletedUser });
+    await removeJane();
+    const res = await api.request("/api/me", { as: api.janeId });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, data: { profile: null } });
   });
@@ -83,13 +84,26 @@ describe("POST /api/me", () => {
     expect(await Resume.count({ where: { studentId: api.janeId } })).toBe(1);
   });
 
+  it("leaves no profile behind when the resume can't be created", async () => {
+    jest.spyOn(Resume, "create").mockRejectedValueOnce(new Error("Resume insert failed"));
+    expect((await setUp(api.janeId)).status).toBe(500);
+    expect(await StudentProfile.count({ where: { id: api.janeId } })).toBe(0);
+  });
+
   it("returns 401 for a token whose Auth user was deleted", async () => {
     expect((await setUp(deletedUser)).status).toBe(401);
     expect(await StudentProfile.count({ where: { id: deletedUser } })).toBe(0);
   });
 
   it("rejects an invalid body", async () => {
-    const bodies = [undefined, {}, { displayName: "   " }, { displayName: "x".repeat(101) }, { displayName: "Jane", id: api.johnId }];
+    const bodies = [
+      undefined,
+      {},
+      { displayName: "   " },
+      { displayName: "x".repeat(101) },
+      { displayName: "Jane\u0000" },
+      { displayName: "Jane", id: api.johnId },
+    ];
     for (const body of bodies) {
       expect((await api.request("/api/me", { method: "POST", body, as: api.janeId })).status).toBe(400);
     }
@@ -99,6 +113,7 @@ describe("POST /api/me", () => {
 
 describe("PATCH /api/me", () => {
   const update = (body: unknown, as = api.johnId) => api.request("/api/me", { method: "PATCH", body, as });
+  const johnNow = async () => profileOf(await api.request("/api/me", { as: api.johnId }));
 
   it("changes only the fields sent", async () => {
     const res = await update({ targetRole: "Data science", openToRemote: false });
@@ -110,6 +125,7 @@ describe("PATCH /api/me", () => {
       openToRemote: false,
     });
     expect(await profileOf(await update({ targetRole: null }))).toMatchObject({ targetRole: null });
+    expect(await johnNow()).toMatchObject({ targetRole: null, targetLevel: "internship", openToRemote: false });
   });
 
   it("records when onboarding was completed and keeps the first time", async () => {
@@ -133,6 +149,8 @@ describe("PATCH /api/me", () => {
       { displayName: "" },
       { id: api.janeId },
     ];
+    const before = await johnNow();
     for (const body of bodies) expect((await update(body)).status).toBe(400);
+    expect(await johnNow()).toEqual(before);
   });
 });
