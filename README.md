@@ -137,6 +137,7 @@ Click inside the terminal and press **Ctrl + C** (on Mac too: the Control key, n
 | `npm run db:migrate:test -w server` | Applies pending migrations to the test database |
 | `npm run db:migrate:undo:test -w server` | Undoes the last migration on the test database |
 | `npm run db:migration:generate -w server -- <name>` | Creates a new migration file |
+| `npm run db:seed -w server` | Loads the demo students (John Doe, Jane Doe) into the shared database. Run once |
 
 ```
 client/   React + TypeScript (Vite), Tailwind CSS, Redux Toolkit
