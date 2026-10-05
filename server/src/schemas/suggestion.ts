@@ -68,3 +68,10 @@ export const evidenceSchema = z
   .max(5);
 
 export type Evidence = z.infer<typeof evidenceSchema>;
+
+// Accepting a suggestion, optionally with the student's own text in place of the proposed text.
+export const acceptSuggestionSchema = z
+  .strictObject({ editedText: z.string().trim().min(1).max(1000).optional() })
+  .default({});
+
+export type AcceptSuggestionInput = z.infer<typeof acceptSuggestionSchema>;
