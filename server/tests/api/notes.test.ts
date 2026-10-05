@@ -139,9 +139,9 @@ describe("answering and skipping a follow-up question", () => {
       return requests;
     });
     const statuses = (await Promise.all(pending)).map((res) => res.status);
-    expect(statuses.filter((status) => status === 409)).toHaveLength(1);
     const skipped = (await Note.findByPk(question))!.followUpSkippedAt !== null;
     const answered = (await Note.count({ where: { parentNoteId: question } })) > 0;
     expect(skipped).not.toBe(answered);
+    expect(statuses).toEqual(answered ? [201, 409] : [409, 200]);
   });
 });

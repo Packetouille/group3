@@ -537,7 +537,7 @@
               "mode": "raw",
               "raw": "{\n  \"category\": \"project\",\n  \"body\": \"I built it with two classmates. I designed the database schema and the search.\"\n}"
             },
-            "description": "Run \"Get my review\" first. Answers that question with a new note; answering or skipping it again returns 409. Only John has a question, so this changes his demo data (re-seed to restore)."
+            "description": "Run \"Get my review\" first. Answers that question with a new note; answering or skipping it again returns 409. Only John has a question, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
           }
         },
         {
@@ -548,7 +548,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Skipped (200), or already answered (409)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
                 ]
               }
             }
@@ -568,7 +568,7 @@
                 "skip"
               ]
             },
-            "description": "Run \"Get my review\" first. Skipping or answering it again returns 409. Only John has a question, so this changes his demo data (re-seed to restore)."
+            "description": "Run \"Get my review\" first. Skipping or answering it again returns 409. Only John has a question, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
           }
         }
       ]

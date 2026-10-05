@@ -1,4 +1,4 @@
-import { Op, type Transaction } from "sequelize";
+import { Op, type Order, type Transaction } from "sequelize";
 import { sequelize } from "../database";
 import { Note, Suggestion } from "../database/models";
 import type { NoteModel } from "../database/models/note";
@@ -34,12 +34,17 @@ const toSuggestion = (suggestion: SuggestionModel) => ({
 
 export type NoteView = ReturnType<typeof toNote>;
 
+const oldestFirst: Order = [
+  ["createdAt", "ASC"],
+  ["id", "ASC"],
+];
+
 export async function createNote(studentId: string, input: NoteInput): Promise<{ note: NoteView }> {
   const resume = await findResume(studentId);
   return { note: toNote(await Note.create({ resumeId: resume.id, ...input })) };
 }
 
-// Locks the note, so an answer and a skip of the same question can't both succeed.
+// Locks the note, so an answer and a skip of the same question can't both succeed (with Postgres's default READ COMMITTED).
 async function lockOpenQuestion(resumeId: string, noteId: string, transaction: Transaction) {
   const note = await Note.findOne({ where: { id: noteId, resumeId }, lock: transaction.LOCK.UPDATE, transaction });
   if (!note) throw new HttpException(404, "Note not found");
@@ -77,10 +82,7 @@ export async function getReview(studentId: string) {
     Suggestion.findAll({
       where: { status: "pending" },
       include: [{ model: Note, where: { resumeId: resume.id } }],
-      order: [
-        ["createdAt", "ASC"],
-        ["id", "ASC"],
-      ],
+      order: oldestFirst,
     }),
     // Notes without suggestions yet, and notes whose question hasn't been skipped or answered.
     Note.findAll({
@@ -90,10 +92,7 @@ export async function getReview(studentId: string) {
         [Op.or]: [{ generatedAt: null }, { followUpQuestion: { [Op.ne]: null }, followUpSkippedAt: null }],
       },
       include: [{ model: Note, as: "answer", attributes: [] }],
-      order: [
-        ["createdAt", "ASC"],
-        ["id", "ASC"],
-      ],
+      order: oldestFirst,
     }),
   ]);
   const questions = notes.filter((note) => note.followUpQuestion);
