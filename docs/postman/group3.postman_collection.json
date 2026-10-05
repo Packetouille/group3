@@ -436,7 +436,9 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const questions = pm.response.code === 200 ? pm.response.json().data.questions : [];",
-                  "pm.collectionVariables.set(\"questionNoteId\", questions.length ? questions[0].id : \"\");"
+                  "pm.collectionVariables.set(\"questionNoteId\", questions.length ? questions[0].id : \"\");",
+                  "const suggestions = pm.response.code === 200 ? pm.response.json().data.suggestions : [];",
+                  "pm.collectionVariables.set(\"suggestionId\", suggestions.length ? suggestions[0].id : \"\");"
                 ]
               }
             }
@@ -454,7 +456,7 @@
                 "review"
               ]
             },
-            "description": "Pending suggestions with their notes, open follow-up questions, and notes waiting for suggestions. `count` is the \"Review 2\" number. Also remembers the first open question for the Notes requests."
+            "description": "Pending suggestions with their notes, open follow-up questions, and notes waiting for suggestions. `count` is the \"Review 2\" number. Also remembers the first open question for the Notes requests and the first suggestion for the Suggestions requests."
           }
         }
       ]
@@ -572,6 +574,113 @@
           }
         }
       ]
+    },
+    {
+      "name": "Suggestions",
+      "item": [
+        {
+          "name": "Accept the suggestion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suggestions/{{suggestionId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suggestions",
+                "{{suggestionId}}",
+                "accept"
+              ]
+            },
+            "description": "Run \"Get my review\" first. Applies the proposal to the resume and returns the updated resume; accepting it again returns the current resume. Only John has a suggestion, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
+          }
+        },
+        {
+          "name": "Accept the suggestion with my edit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suggestions/{{suggestionId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suggestions",
+                "{{suggestionId}}",
+                "accept"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"editedText\": \"Built a campus inventory tracker with React and SQL; designed the database schema and the item search.\"\n}"
+            },
+            "description": "Run \"Get my review\" first. Saves your text in place of the proposed text. Use it instead of \"Accept the suggestion\", not after it. Only John has a suggestion, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
+          }
+        },
+        {
+          "name": "Dismiss the suggestion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Dismissed (200), or already accepted (409)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/suggestions/{{suggestionId}}/dismiss",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suggestions",
+                "{{suggestionId}}",
+                "dismiss"
+              ]
+            },
+            "description": "Run \"Get my review\" first. Records the dismissal; the resume doesn't change. A suggestion that was already accepted returns 409. Only John has a suggestion, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -632,6 +741,11 @@
     },
     {
       "key": "questionNoteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "suggestionId",
       "value": "",
       "type": "string"
     }
