@@ -90,3 +90,11 @@ export const lastJobSearchSchema = z.strictObject({
 });
 
 export type LastJobSearch = z.infer<typeof lastJobSearchSchema>;
+
+export const saveResumeSchema = z.strictObject({
+  document: resumeDocumentSchema,
+  // The version the client loaded; the save only applies if it is still current.
+  version: z.number().int().positive(),
+});
+
+export type SaveResumeInput = z.infer<typeof saveResumeSchema>;
