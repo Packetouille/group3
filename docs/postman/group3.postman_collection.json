@@ -508,7 +508,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                  "pm.test(\"Answered (201), or already answered or skipped (409)\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
                 ]
               }
             }
