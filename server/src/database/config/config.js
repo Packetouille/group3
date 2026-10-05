@@ -1,4 +1,4 @@
-// sequelize-cli config (migrations and seeders). The app connects in src/database/index.ts.
+// sequelize-cli config (migrations). The app connects in src/database/index.ts.
 try {
   process.loadEnvFile();
 } catch (error) {

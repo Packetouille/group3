@@ -12,8 +12,8 @@ Later epics build those on top of these models.\
 ## Goal
 
 Create every table the approved designs need, with models the feature epics can use
-directly. When this epic is done, a fresh database can be migrated, seeded with the
-demo student, and rolled back, and later work only adds services, routes, and UI.
+directly. When this epic is done, a fresh database can be migrated and seeded with the
+demo students, and later work only adds services, routes, and UI.
 
 This is sized for one developer and a class project: six tables, ordinary foreign
 keys, and no scale or performance requirements.
@@ -338,8 +338,8 @@ requirement. Rows are never edited; comparing again adds a new row. An analysis 
   points to the same Supabase project as `DATABASE_URL`. `npm run test:db` first
   applies any pending migrations to the test project.
 - Two accounts, `john.doe@example.com` (the demo student) and `jane.doe@example.com`
-  (a second student), exist in both projects' Authentication dashboards. Seeders
-  and tests look them up in `auth.users` by email; nothing writes to `auth.users`
+  (a second student), exist in both projects' Authentication dashboards. The seed
+  script and tests look them up in `auth.users` by email; nothing writes to `auth.users`
   directly.
 
 ## Tickets
@@ -363,8 +363,8 @@ Target: finished by **October 12**, so feature epics start with the complete sch
 
 - [x] Create the test Supabase project and add `TEST_DATABASE_URL` to `.env` and
       `.env.example` (placeholder only).
-- [x] Add the `test` entry to `config.js` and npm scripts to migrate, undo, and seed
-      the test database.
+- [x] Add the `test` entry to `config.js` and npm scripts to migrate and undo the test
+      database. (DB.5 replaced the original seed script with `db:seed`.)
 - [x] Add the separate database test command with the safety check above.
 - [x] Create John Doe and Jane Doe in both projects' Authentication dashboards.
 
@@ -421,28 +421,44 @@ from stored rows.
 
 ### DB.5 Seed data and rollout
 
-**Lives in:** `server/src/database/seeders/`, `README.md` (For developers table).\
+**Lives in:** `server/src/database/demoSeed.ts` (the demo data), `server/src/database/seed.ts`
+(runs it), `server/package.json`, `server/tests/database/`, `README.md`.\
 **Blocked by:** DB.3 and DB.4.
 
-- [ ] Demo seeder matching the designs, for John Doe (Towson University, B.S.
-      Computer Science, May 2027), the Campus Inventory Tracker project, the IT help
-      desk job, a project note, suggestions in pending, accepted, and dismissed
-      states, a follow-up question with an answer, the three fictional jobs (Acme
-      Health, Northwind, Brightline) with `source = demo`, and one analysis.
-- [ ] Jane Doe with a little data, for isolation tests in later epics.
-- [ ] Add a `db:seed` script for the development database, with
-      `seederStorage: "sequelize"` in `config.js` so seeders never run twice. Lock
-      down the `SequelizeData` table it creates, like `SequelizeMeta`.
-- [ ] Seeders use `bulkInsert`, which skips model validation: check seed documents
-      with their Zod schemas and use real v4 UUIDs (`randomUUID()`). The database
-      tests reset John's data in the test project, so seed it only for rehearsals.
-- [ ] Run every migration and the seeder on the test database from empty, undo them
-      all, and run them again.
-- [ ] Apply the migrations and seed to the shared development database.
-- [ ] Add the new commands to the README's "For developers" table.
+**Approach:** a TypeScript script run once with `tsx`, not sequelize-cli seeders. It
+inserts through the models, so every JSON column passes the same Zod checks as the app,
+and it runs in one transaction, so a failure (or an accidental second run) changes
+nothing. The database test runs the same seed against the test project. sequelize-cli
+seeders were dropped because they need their own tracking table, insert JSON incorrectly
+without column types, and can't load the TypeScript schemas.
 
-**Done when:** a fresh database reaches the demo state with two commands, and the
-development database matches it.
+- [x] John Doe, matching the designs:
+  - Profile: "Software engineering", internship, open to remote, onboarding complete.
+  - Resume: Towson University B.S. Computer Science (expected May 2027), coursework,
+    skills (Java, Python, SQL, React, Git), the Campus Inventory Tracker project, and the
+    IT Help Desk Assistant job.
+  - The project note from the designs, with one pending suggestion ("Clarify your
+    contribution") and one open follow-up question, so the review count reads 2.
+  - An older course note with an accepted and a dismissed suggestion, and a follow-up
+    question answered by another note.
+  - The three fictional jobs (Acme Health, Northwind, Brightline) as one search batch
+    with `source = demo`, and `last_job_search` (Internship, US + Remote, Oct 1 2:30 PM).
+  - A comparison for each job (Good, Partial, and Good fit).
+- [x] Jane Doe with a profile and a short resume, for isolation tests in later epics.
+- [x] Consistent data: the resume version counts the accepted suggestion, each comparison
+      uses the current version, saved time, and a copy of the resume, and every piece of
+      evidence points to an item that exists.
+- [x] A `db:seed` script for the shared database, replacing DB.1's unused
+      sequelize-cli `db:seed:test`.
+- [x] A database test that seeds the test project, checks what the designs show
+      (review count 2, three jobs each with a fit label) and that the data is
+      consistent, then removes it.
+- [ ] Seed the shared database once (its migrations are already applied) and confirm
+      RLS on every table there.
+- [x] Add the seed command to the README's "For developers" table.
+
+**Done when:** the shared database holds John's workspace as designed, loaded by one
+command that the database test also exercises.
 
 ## What later epics own
 
@@ -464,7 +480,10 @@ epic. They are listed so the schema above supports them.
 - **Jobs:** fetch the employer list's Greenhouse/Lever/Ashby boards, save three to
   five matches per search as one batch, and update `last_job_search` in the same
   transaction. Posting quotes in an analysis must appear in `description_text`, and
-  resume evidence must point to items and text that exist in `resume_snapshot`.
+  resume evidence must point to items and text that exist in `resume_snapshot`. The demo
+  seed stores `last_job_search.filters` as `{ roleLevel, location, openToRemote }`; keep
+  that shape or update the seeded row, and treat the role level as a preference (the
+  design's Brightline result is entry-level).
 - **Export:** the browser's print dialog with Classic and Modern print styles;
   pending suggestions are never included.
 - **Saved history:** note text, suggestion proposals, job matches, and analyses are
@@ -473,11 +492,10 @@ epic. They are listed so the schema above supports them.
 
 ## Open decisions
 
-1. What the DB.5 seed contains and how it loads. The DB.5 plan is being revised
-   before any DB.5 code.
+None.
 
 ## Definition of done
 
-DB.1–DB.5 are checked off; a fresh database can be migrated, seeded, rolled back,
-and migrated again; every table has RLS enabled with browser roles revoked; and
-the development database holds the demo data.
+DB.1–DB.5 are checked off; a fresh database can be migrated and seeded, and its
+migrations rolled back and applied again; every table has RLS enabled with browser
+roles revoked; and the development database holds the demo data.
