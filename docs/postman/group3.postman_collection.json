@@ -355,6 +355,73 @@
           }
         }
       ]
+    },
+    {
+      "name": "Jobs",
+      "item": [
+        {
+          "name": "List my jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const jobs = pm.response.code === 200 ? pm.response.json().data.jobs : [];",
+                  "if (jobs.length) pm.collectionVariables.set(\"jobId\", jobs[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ]
+            },
+            "description": "The jobs from the latest search, in order. Also remembers the first job's ID for \"Get a job\"."
+          }
+        },
+        {
+          "name": "Get a job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returned a job\", () => pm.expect(pm.response.json().data.job).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            },
+            "description": "Run \"List my jobs\" first. Shows that job's posting and its latest comparison; to see another job, set jobId to its id."
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -370,6 +437,11 @@
     },
     {
       "key": "resumeVersion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "jobId",
       "value": "",
       "type": "string"
     }

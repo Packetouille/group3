@@ -13,10 +13,15 @@ const toView = ({ document, version, savedAt }: ResumeModel): ResumeView => ({ d
 
 const notSetUp = () => new HttpException(404, "Set up your profile first");
 
-export async function getResume(studentId: string): Promise<ResumeView> {
+/** The student's resume; 404 before setup. */
+export async function findResume(studentId: string): Promise<ResumeModel> {
   const resume = await Resume.findOne({ where: { studentId } });
   if (!resume) throw notSetUp();
-  return toView(resume);
+  return resume;
+}
+
+export async function getResume(studentId: string): Promise<ResumeView> {
+  return toView(await findResume(studentId));
 }
 
 /** Saves only if `version` is still current, so a save from an outdated copy can't overwrite a newer one. */

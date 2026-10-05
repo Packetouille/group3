@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** in progress; API.1, API.2, and API.3 are done.\
+**Status:** in progress; API.1, API.2, API.3, and API.6 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -147,8 +147,8 @@ All require `authenticate`. Bodies and responses use camelCase.
 | `POST /api/suggestions/:id/accept` | Apply the proposal, or the student's edited text, to the resume; record `accepted` or `edited`; returns the updated `{ document, version, savedAt }` | 200 |
 | `POST /api/suggestions/:id/dismiss` | Record `dismissed`; the resume is unchanged | 200 |
 | `POST /api/jobs/search` | Search the employer list's job boards with filters `{ roleLevel, location, openToRemote }` (defaults from the profile) and save the best 3–5 as a new search | 201 |
-| `GET /api/jobs` | `lastJobSearch` (time and filters) and its jobs in order, each with `source` (for the demo label), its latest comparison's fit label, and whether it is out of date | 200 |
-| `GET /api/jobs/:id` | One job with its latest full comparison and that comparison's resume snapshot (to label the evidence) | 200 |
+| `GET /api/jobs` | `lastJobSearch` (`{ searchedAt, filters }`, or null before the first search) and its jobs in order, each with `source` (for the demo label) and `latestComparison` (`{ fitLabel, outOfDate }`, or null); 404 before setup | 200 |
+| `GET /api/jobs/:id` | `{ job, comparison }`: one job with its posting text and search time, and its latest full comparison (or null) with that comparison's resume snapshot (to label the evidence) and `outOfDate`; another student's job is 404 | 200 |
 | `POST /api/jobs/:id/comparison` | **AI:** compare the current resume with the job and save the result; if the latest comparison already uses the current resume version, return it instead | 201 / 200 |
 
 Export needs no endpoint: the client prints the resume from `GET /api/resume`.
@@ -320,8 +320,8 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### API.6 Jobs and comparisons (read)
 
-- [ ] `GET /api/jobs` and `GET /api/jobs/:id` with the shapes in "Endpoints".
-- [ ] Tests against the demo seed: order, fit labels, out-of-date flag, demo source, Jane
+- [x] `GET /api/jobs` and `GET /api/jobs/:id` with the shapes in "Endpoints".
+- [x] Tests against the demo seed: order, fit labels, out-of-date flag, demo source, Jane
       (404).
 
 ### API.4 Notes, follow-ups, and review
