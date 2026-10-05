@@ -273,11 +273,103 @@
           }
         }
       ]
+    },
+    {
+      "name": "Resume",
+      "item": [
+        {
+          "name": "Get my resume",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"resumeDocument\", JSON.stringify(data.document));",
+                  "  pm.collectionVariables.set(\"resumeVersion\", data.version);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "resume"
+              ]
+            },
+            "description": "Also remembers the document and version for \"Save my resume\"."
+          }
+        },
+        {
+          "name": "Save my resume",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"resumeDocument\", JSON.stringify(data.document));",
+                  "  pm.collectionVariables.set(\"resumeVersion\", data.version);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document\": {{resumeDocument}},\n  \"version\": {{resumeVersion}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "resume"
+              ]
+            },
+            "description": "Run \"Get my resume\" first. Sends back the document and version it loaded, so the save changes nothing but the version. To try a change, replace {{resumeDocument}} with edited JSON. Sending an old version returns 409."
+          }
+        }
+      ]
     }
   ],
   "variable": [
     {
       "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resumeDocument",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resumeVersion",
       "value": "",
       "type": "string"
     }

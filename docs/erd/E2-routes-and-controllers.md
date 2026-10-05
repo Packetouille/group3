@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** in progress; API.1 and API.2 are done.\
+**Status:** in progress; API.1, API.2, and API.3 are done.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -137,8 +137,8 @@ All require `authenticate`. Bodies and responses use camelCase.
 | `GET /api/me` | Profile, or `{ profile: null }` before setup | 200 |
 | `POST /api/me` | First-login setup `{ displayName }`: profile plus empty resume in one transaction; repeating it (even simultaneously) returns the existing profile | 201 / 200 |
 | `PATCH /api/me` | Any of `displayName`, `targetRole` (or null), `targetLevel`, `openToRemote`, and `onboardingComplete: true` (keeps the first completion time); 404 before setup | 200 |
-| `GET /api/resume` | `{ document, version, savedAt }` | 200 |
-| `PUT /api/resume` | Save `{ document, version }`; only if `version` is still current, otherwise 409 (the client reloads) | 200 |
+| `GET /api/resume` | `{ document, version, savedAt }`; 404 before setup | 200 |
+| `PUT /api/resume` | Save `{ document, version }`; only if `version` is still current, otherwise 409 (the client reloads); returns the new `{ document, version, savedAt }` | 200 |
 | `POST /api/notes` | Save a note (category, body) | 201 |
 | `POST /api/notes/:id/suggestions` | **AI:** generate suggestions and an optional follow-up question from the note; repeating it returns the saved result | 201 / 200 |
 | `POST /api/notes/:id/answer` | Answer the note's open follow-up question with a new note (category, body) | 201 |
@@ -314,8 +314,8 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### API.3 Resume
 
-- [ ] `GET` and `PUT /api/resume` with the version check.
-- [ ] Tests: save, stale version (409), two simultaneous saves (one 409), invalid
+- [x] `GET` and `PUT /api/resume` with the version check.
+- [x] Tests: save, stale version (409), two simultaneous saves (one 409), invalid
       document (400), no profile yet (404).
 
 ### API.6 Jobs and comparisons (read)
