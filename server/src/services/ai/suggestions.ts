@@ -36,7 +36,7 @@ Rules:
 - quote: copy at least three words from the note (or the earlier note) that support the edit, exactly as written. If the note is shorter than three words, copy all of it.
 - Bullets: one sentence, under 30 words, starting with a past-tense verb, no "I".
 - title: a short label for the edit, under 6 words, e.g. "Clarify your contribution".
-- rationale: one sentence on why the edit helps an employer understand the student's experience.
+- rationale: one sentence, addressed to the student as "you", on why the edit helps an employer understand their experience.
 - If the note is too vague to support an edit, return no edits.
 - followUpQuestion: one short question about what the student personally did or which tools they used, if the answer would allow a better edit; otherwise null. Never ask about numbers or results. When earlierNote is not null, it must be null.`;
 
