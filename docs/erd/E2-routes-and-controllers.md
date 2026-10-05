@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** in progress; API.1–API.6 and AI.1 are done; AI.2, AI.3, and API.7 remain.\
+**Status:** in progress; API.1–API.6, AI.1, and AI.2 are done; AI.3 and API.7 remain.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -140,7 +140,7 @@ All require `authenticate`. Bodies and responses use camelCase.
 | `GET /api/resume` | `{ document, version, savedAt }`; 404 before setup | 200 |
 | `PUT /api/resume` | Save `{ document, version }`; only if `version` is still current, otherwise 409 (the client reloads); returns the new `{ document, version, savedAt }` | 200 |
 | `POST /api/notes` | Save a note (category, body); returns `{ note }` | 201 |
-| `POST /api/notes/:id/suggestions` | **AI:** generate suggestions and an optional follow-up question from the note; repeating it returns the saved result | 201 / 200 |
+| `POST /api/notes/:id/suggestions` | **AI:** generate suggestions and an optional follow-up question from the note; returns `{ note, suggestions }`; repeating it returns the saved result without calling OpenAI | 201 / 200 |
 | `POST /api/notes/:id/answer` | Answer the note's open follow-up question with a new note (category, body); returns the answer `{ note }`; 409 if the question is already answered or skipped, or the note has none | 201 |
 | `POST /api/notes/:id/skip` | Skip the note's open follow-up question; returns `{ note }`; 409 like answering | 200 |
 | `GET /api/review` | `{ count, suggestions, questions, waitingNotes }`: pending suggestions (each with its source `note`), open follow-up questions, and notes still waiting for suggestions (so a failed generation can be retried); `count` (the "Review 2" number) is the suggestions plus questions | 200 |
@@ -189,7 +189,11 @@ Export needs no endpoint: the client prints the resume from `GET /api/resume`.
   edits are dropped, not saved. One short transaction locks the note and saves the
   suggestions, the question, and `generated_at`; if another request already did, return
   the saved result. A vague note may produce only a question or nothing. A failed call
-  leaves the note ready to retry.
+  leaves the note ready to retry. Details: at most three edits are kept; a quote needs at
+  least three words and is compared ignoring case, spacing, and curly quotes; `set_field`
+  covers contact location, education school, degree, and major, project name and context,
+  and job title, organization, and location; a new skill or course must be named in the
+  note as a whole word; numbers are written digits, compared by value.
 - **Comparison:** send the current resume and the saved posting text. Check every
   requirement: its posting quote appears in `description_text`, and each piece of resume
   evidence names an item that exists and quotes text that appears in the named field or
@@ -360,10 +364,10 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### AI.2 Suggestions and follow-up questions
 
-- [ ] Prompt (versioned) and the flat AI answer schema for text-only edits plus an
+- [x] Prompt (versioned) and the flat AI answer schema for text-only edits plus an
       optional question.
-- [ ] `POST /api/notes/:id/suggestions` with every check under "Generating suggestions".
-- [ ] Tests with sample answers: valid edits saved; invented quote, unknown target,
+- [x] `POST /api/notes/:id/suggestions` with every check under "Generating suggestions".
+- [x] Tests with sample answers: valid edits saved; invented quote, unknown target,
       invalid value, added number, and duplicate skill dropped; question only; repeat
       returns the saved result; answer notes get no question; Jane (404).
 

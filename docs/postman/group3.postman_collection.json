@@ -472,7 +472,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"noteId\", pm.response.json().data.note.id);"
                 ]
               }
             }
@@ -499,7 +500,38 @@
               "mode": "raw",
               "raw": "{\n  \"category\": \"course\",\n  \"body\": \"I finished Statistics 101 and used R for the final project.\"\n}"
             },
-            "description": "category is course, project, work, or other. Try it as Jane."
+            "description": "category is course, project, work, or other. Try it as Jane. Also remembers the note for \"Get suggestions for the note\"."
+          }
+        },
+        {
+          "name": "Get suggestions for the note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Generated (201), or already generated (200)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes/{{noteId}}/suggestions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes",
+                "{{noteId}}",
+                "suggestions"
+              ]
+            },
+            "description": "Run \"Add a note\" first. Calls OpenAI (a real, paid call of well under a cent) for edits and a follow-up question, keeps only the edits that pass the server's checks, and saves them. Asking again returns the saved result without calling OpenAI. Limited to 20 calls per student per hour."
           }
         },
         {
@@ -746,6 +778,11 @@
     },
     {
       "key": "suggestionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "noteId",
       "value": "",
       "type": "string"
     }
