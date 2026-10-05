@@ -19,6 +19,9 @@ export const envSchema = z.object({
     .string()
     .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean))
     .pipe(z.array(z.url()).min(1)),
+  // Optional, so the app runs without it; the AI endpoints then return 503.
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z.string().min(1).default("gpt-6-luna"),
 });
 
 export type Env = z.infer<typeof envSchema>;

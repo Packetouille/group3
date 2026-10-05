@@ -10,7 +10,8 @@ describe("envSchema", () => {
   it("applies defaults", () => {
     const result = envSchema.safeParse(valid);
     expect(result.success).toBe(true);
-    expect(result.data).toMatchObject({ NODE_ENV: "development", PORT: 4000 });
+    expect(result.data).toMatchObject({ NODE_ENV: "development", PORT: 4000, OPENAI_MODEL: "gpt-6-luna" });
+    expect(result.data?.OPENAI_API_KEY).toBeUndefined();
   });
 
   it("splits and trims CORS_ORIGINS", () => {
