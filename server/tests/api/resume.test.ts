@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { sequelize } from "../../src/database";
+import { Resume } from "../../src/database/models";
 import { emptyResumeDocument, type ResumeDocument } from "../../src/schemas/resume";
 import { type Api, startApi } from "./harness";
 
@@ -71,7 +73,14 @@ describe("PUT /api/resume", () => {
       document: { ...before.document, contact: { ...before.document.contact, location } },
       version: before.version,
     });
-    const responses = await Promise.all([save(api.janeId, moveTo("Columbia, MD")), save(api.janeId, moveTo("Laurel, MD"))]);
+    // Hold Jane's row so both saves are waiting on it at the same time; a read-then-write save would apply both.
+    const pending = await sequelize.transaction(async (transaction) => {
+      await Resume.findOne({ where: { studentId: api.janeId }, lock: true, transaction });
+      const saves = [save(api.janeId, moveTo("Columbia, MD")), save(api.janeId, moveTo("Laurel, MD"))];
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      return saves;
+    });
+    const responses = await Promise.all(pending);
     expect(responses.map((res) => res.status).sort()).toEqual([200, 409]);
     const winner = await resumeOf(responses.find((res) => res.status === 200)!);
     expect(await janeNow()).toEqual(winner);
@@ -92,6 +101,7 @@ describe("PUT /api/resume", () => {
       { document: { ...document, skills: [{ id: "not-a-uuid", name: "SQL" }] }, version },
       { document: { ...document, skills: [{ id, name: "SQL" }, { id, name: "Excel" }] }, version },
       { document, version, studentId: api.johnId },
+      { document: { ...document, contact: { ...document.contact, location: "\ud800" } }, version },
     ];
     for (const body of bodies) expect((await save(api.janeId, body)).status).toBe(400);
     expect(await janeNow()).toEqual(before);

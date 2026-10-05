@@ -20,9 +20,10 @@ app.use(requestLogger);
 app.use(rateLimiter);
 app.use(
   express.json({
-    // Postgres can't store the NUL character, so reject it as a bad request rather than fail on save.
+    limit: "1mb",
+    // Postgres can't store NUL or unpaired surrogate characters, so reject them as a bad request rather than fail on save.
     reviver: (_key, value) => {
-      if (typeof value === "string" && value.includes("\0")) throw new SyntaxError("Text can't contain NUL characters");
+      if (typeof value === "string" && /\0|\p{Cs}/u.test(value)) throw new SyntaxError("Text contains characters that can't be saved");
       return value;
     },
   })

@@ -351,7 +351,7 @@
                 "resume"
               ]
             },
-            "description": "Run \"Get my resume\" first. Sends back the document and version it loaded, so the save changes nothing but the version. To try a change, replace {{resumeDocument}} with edited JSON. Sending an old version returns 409."
+            "description": "Run \"Get my resume\" first, and try it as Jane: a save as John moves his resume past the version his demo job comparisons were made against. Sends back the document and version it loaded, so the save changes nothing but the version. To try a change, replace {{resumeDocument}} with edited JSON. Sending an old version returns 409."
           }
         }
       ]
