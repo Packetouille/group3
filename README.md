@@ -69,9 +69,10 @@ The app needs a settings file named `.env` that contains the database password. 
 
 2. In VS Code's file list on the left, open the `server` folder, then click the `.env` file.
 3. Find the line that starts with `DATABASE_URL=` and replace the whole line with the one Andres gives you.
-4. Save the file: **Cmd + S** on Mac, **Ctrl + S** on Windows.
+4. Do the same for the line that starts with `SUPABASE_URL=`.
+5. Save the file: **Cmd + S** on Mac, **Ctrl + S** on Windows.
 
-Keep this line private. Don't paste it into group chats, emails, documents, or screenshots.
+Keep the `DATABASE_URL` line private. Don't paste it into group chats, emails, documents, or screenshots.
 
 ### 7. Start the app
 
@@ -114,7 +115,7 @@ Click inside the terminal and press **Ctrl + C** (on Mac too: the Control key, n
 | --- | --- |
 | `node` or `npm` is "not found" or "not recognized" | Install Node.js (step 2), then close VS Code completely and open it again. |
 | Windows: `npm.ps1 cannot be loaded because running scripts is disabled on this system` | Run this once, then try your command again: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force` |
-| `Invalid environment variables` | The `server/.env` file is missing or its `DATABASE_URL` line is wrong. Redo step 6. |
+| `Invalid environment variables` | The `server/.env` file is missing, or its `DATABASE_URL` or `SUPABASE_URL` line is missing or wrong. Redo step 6. |
 | The page shows **Database: down** | Check that the `DATABASE_URL` line matches exactly what Andres sent, then stop and restart the app. If it still says down, tell Andres. Some networks need a different connection line. |
 | `EADDRINUSE` or "port already in use" | The app is already running in another terminal. Stop it there with Ctrl + C, or close VS Code and open it again. |
 | The terminal shows a different address, like `http://localhost:5174/` | Something else was using the usual address. Open the address the terminal shows. |
@@ -143,5 +144,20 @@ Click inside the terminal and press **Ctrl + C** (on Mac too: the Control key, n
 client/   React + TypeScript (Vite), Tailwind CSS, Redux Toolkit
 server/   Express + TypeScript, Sequelize (Supabase Postgres)
   src/    routes → controllers → services, plus middleware, config, schemas, types, utils, database
-  tests/  unit/ and integration/ (Jest), database/ (real test database)
+  tests/  unit/ and integration/ (Jest), database/ and api/ (real test database)
+docs/postman/   Postman collection and environment for trying the API
 ```
+
+### Trying the API with Postman
+
+1. In Postman, **Import** `docs/postman/group3.postman_collection.json` and
+   `docs/postman/local.postman_environment.json`, and select the "Group 3 (local)" environment.
+2. In that environment, fill in `supabaseUrl` (the same value as `SUPABASE_URL` in
+   `server/.env`), `publishableKey` (Supabase dashboard → Project Settings → API Keys), and
+   John's and Jane's passwords. These stay in your Postman, never in the repo.
+3. Start the app (`npm run dev`), then send **Auth → Log in as John**. The token it saves is
+   sent with every request and lasts an hour; log in again when you get a 401.
+
+The app uses the shared database, so try requests that change data as Jane. To put John's
+demo data back, delete John's and Jane's rows in the `student_profiles` table in Supabase
+(everything else is removed with them) and run `npm run db:seed -w server`.
