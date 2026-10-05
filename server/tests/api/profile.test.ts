@@ -52,6 +52,7 @@ describe("GET /api/me", () => {
 
 describe("POST /api/me", () => {
   beforeEach(removeJane);
+  afterEach(() => jest.restoreAllMocks());
 
   it("creates the profile and an empty resume, and a repeat returns the same profile", async () => {
     const first = await setUp(api.janeId, "  Jane Doe ");

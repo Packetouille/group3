@@ -5,6 +5,7 @@ import type { StudentProfileModel } from "../database/models/studentProfile";
 import type { SetUpProfileInput, UpdateProfileInput } from "../schemas/profile";
 import { emptyResumeDocument } from "../schemas/resume";
 import { HttpException } from "../utils/httpExceptions";
+import { logger } from "../utils/logger";
 
 export type Profile = InferAttributes<StudentProfileModel>;
 
@@ -32,8 +33,10 @@ export async function setUpProfile(
       const existing = await StudentProfile.findByPk(studentId);
       if (existing) return { profile: toProfile(existing), created: false };
     }
-    // The token is valid but its Auth user has been deleted.
-    if (error instanceof ForeignKeyConstraintError) throw new HttpException(401, "Sign in to continue");
+    if (error instanceof ForeignKeyConstraintError) {
+      logger.warn({ studentId }, "Profile setup refused: the Auth user no longer exists");
+      throw new HttpException(401, "Sign in to continue");
+    }
     throw error;
   }
 }
