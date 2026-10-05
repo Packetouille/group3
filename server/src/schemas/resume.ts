@@ -4,9 +4,10 @@ const id = z.uuid();
 const text = z.string().max(200);
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use YYYY-MM").nullable();
 const webUrl = z.union([z.literal(""), z.url({ protocol: /^https?$/ })]);
+export const resumeLimits = { bullets: 20, items: 50 };
 export const bulletSchema = z.strictObject({ id, text: z.string().max(1000) });
-const bullets = z.array(bulletSchema).max(20);
-const list = <T extends z.ZodType>(item: T) => z.array(item).max(50);
+const bullets = z.array(bulletSchema).max(resumeLimits.bullets);
+const list = <T extends z.ZodType>(item: T) => z.array(item).max(resumeLimits.items);
 
 export const resumeDocumentSchema = z
   .strictObject({
