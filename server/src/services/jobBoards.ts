@@ -25,6 +25,7 @@ export interface Posting {
 const timeoutMs = 10_000;
 // Keeps what a comparison sends to OpenAI bounded.
 const maxDescription = 20_000;
+const maxHtml = 100_000;
 
 async function getJson(url: string): Promise<unknown> {
   const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
@@ -57,14 +58,16 @@ const decodeEntities = (text: string) =>
     return point <= 0x10ffff ? String.fromCodePoint(point) : entity;
   });
 
+// Capped, and tags end at the next < or >, so broken HTML can't make these patterns slow.
 export const htmlToText = (html: string) =>
   decodeEntities(
     html
+      .slice(0, maxHtml)
       .replace(/\s+/g, " ")
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "")
-      .replace(/<li\b[^>]*>/gi, "\n- ")
-      .replace(/<(br|\/?p|\/div|\/h[1-6]|\/ul|\/ol|\/tr)\b[^>]*>/gi, "\n")
-      .replace(/<[^>]*>/g, "")
+      .replace(/<li\b[^<>]*>/gi, "\n- ")
+      .replace(/<(br|\/?p|\/div|\/h[1-6]|\/ul|\/ol|\/tr)\b[^<>]*>/gi, "\n")
+      .replace(/<[^<>]*>/g, "")
   );
 
 // Board text is untrusted: Postgres rejects NUL, and a lone surrogate isn't valid text.
@@ -79,16 +82,18 @@ const paragraphs = (text: string) =>
 
 const placesOf = (...values: (string | null | undefined)[]) => [...new Set(values.map(line).filter(Boolean))];
 
+// A date the database can't store (or that can't be right) is left out rather than failing the search.
 const dateOf = (value: string | number | null | undefined) => {
-  const date = value == null ? null : new Date(value);
-  return date && !Number.isNaN(date.getTime()) ? date : null;
+  const year = value == null ? NaN : new Date(value).getUTCFullYear();
+  return year >= 1970 && year <= 9999 ? new Date(value!) : null;
 };
 
-const workplaceOf = (stated: string | null | undefined, places: string[]): Workplace => {
+// From the board's stated type, or else the locations: "San Francisco; Remote" also has an office.
+const workplaceOf = (stated: string | null | undefined, locations: string[]): Workplace => {
   const type = stated?.toLowerCase();
   if (type === "remote" || type === "hybrid" || type === "onsite") return type;
-  const text = places.join(" ");
-  if (/\bremote\b/i.test(text)) return "remote";
+  if (locations.length && locations.every((place) => /\bremote\b/i.test(place))) return "remote";
+  const text = locations.join(" ");
   if (/\bhybrid\b/i.test(text)) return "hybrid";
   return /\b(on-?site|in-office|in office)\b/i.test(text) ? "onsite" : "unknown";
 };
@@ -98,7 +103,7 @@ const workplaceOf = (stated: string | null | undefined, places: string[]): Workp
 const levels: [RoleLevel, RegExp][] = [
   ["other", /\b(head of|director|vp|vice president|chief)\b/i],
   ["internship", /\b(intern|interns|internship|co-?op)\b/i],
-  ["entry_level", /\b(new grad|graduate|university grad|entry[- ]level|junior|jr|early career|apprentice)\b/i],
+  ["entry_level", /\b(grads?|graduates?|entry[- ]level|junior|jr|early career|apprentice)\b/i],
   ["other", /\b(senior|sr|staff|principal|lead|manager|ii|iii|iv)\b/i],
 ];
 
@@ -134,13 +139,14 @@ const greenhouseUrl = (board: string) => `https://boards-api.greenhouse.io/v1/bo
 export function fromGreenhouse(json: unknown, { company, board }: Employer): Posting[] {
   const { jobs } = z.object({ jobs: z.unknown() }).parse(json);
   return jobsOf(jobs, greenhouseJob).map((job): Posting => {
-    const places = placesOf(job.location?.name);
+    // One location field can list several places: "San Francisco, CA, US; Remote, US".
+    const places = placesOf(...(job.location?.name ?? "").split(/[;•]/));
     return {
       job: {
         source: "greenhouse",
         title: line(job.title),
         company,
-        location: places[0] ?? null,
+        location: line(job.location?.name) || null,
         workplace: workplaceOf(null, places),
         roleLevel: roleLevelOf(job.title),
         sourceUrl: job.absolute_url,
@@ -171,7 +177,8 @@ export function fromLever(json: unknown, { company }: Employer): Posting[] {
   return jobsOf(json, leverPosting)
     .map((posting): Posting => {
       const location = line(posting.categories?.location) || null;
-      const places = placesOf(location, ...(posting.categories?.allLocations ?? []), posting.country);
+      const locations = placesOf(location, ...(posting.categories?.allLocations ?? []));
+      const places = placesOf(...locations, posting.country);
       const lists = (posting.lists ?? []).map((list) => `${list.text}\n${htmlToText(list.content).trim()}`);
       return {
         job: {
@@ -179,7 +186,7 @@ export function fromLever(json: unknown, { company }: Employer): Posting[] {
           title: line(posting.text),
           company,
           location,
-          workplace: workplaceOf(posting.workplaceType, places),
+          workplace: workplaceOf(posting.workplaceType, locations),
           roleLevel: roleLevelOf(posting.text, posting.categories?.commitment),
           sourceUrl: posting.hostedUrl,
           descriptionText: paragraphs(
@@ -214,18 +221,15 @@ export function fromAshby(json: unknown, { company }: Employer): Posting[] {
     .filter((job) => job.isListed !== false)
     .map((job): Posting => {
       const location = line(job.location) || null;
-      const places = placesOf(
-        location,
-        job.address?.postalAddress?.addressCountry,
-        ...(job.secondaryLocations ?? []).map((secondary) => secondary.location)
-      );
+      const locations = placesOf(location, ...(job.secondaryLocations ?? []).map((secondary) => secondary.location));
+      const places = placesOf(location, job.address?.postalAddress?.addressCountry, ...locations);
       return {
         job: {
           source: "ashby",
           title: line(job.title),
           company,
           location,
-          workplace: workplaceOf(job.workplaceType ?? (job.isRemote ? "remote" : null), places),
+          workplace: workplaceOf(job.workplaceType ?? (job.isRemote ? "remote" : null), locations),
           roleLevel: roleLevelOf(job.title, job.employmentType),
           sourceUrl: job.jobUrl,
           descriptionText: paragraphs(job.descriptionPlain ?? ""),

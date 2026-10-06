@@ -246,13 +246,17 @@ Export needs no endpoint: the client prints the resume from `GET /api/resume`.
   Details as built: each board download has a 10-second timeout. Filters left out of the
   request come from the profile, and the location defaults to `US`. A location matches a
   place by name, and `US` matches places naming the country, a state, or a big US job
-  market (a heuristic: a smaller city listed alone is missed). A remote job counts if it's
-  open anywhere or in a region that includes the location. A job's score is how much of the
-  target role its title names (words compared by their first five letters) plus its role
-  level: 1 for the wanted level, 0.5 for the other student level or an unlabeled job, −1
-  for senior titles and titles only for master's or PhD students, so they come last. Each company's best job is picked first, so one
-  large board can't fill the list, and up to five are saved. Posting text has its HTML
-  removed and NUL or broken characters dropped, and is capped at 20,000 characters.
+  market (a heuristic: a smaller city listed alone is missed, and a foreign city whose
+  two-letter region is also a state code, like "Tel Aviv, IL", is counted). A remote job
+  counts if it's open anywhere or in a region that includes the location. A job's score is
+  how much of the target role its title names (words compared by their first five letters)
+  plus its role level: 1 for the wanted level, 0.5 for the other student level or an
+  unlabeled job, and −1 for senior titles and titles for high school, master's, or PhD
+  students, so those come last. Each company's best student-level job naming the target
+  role is picked first, so one large board can't fill the list. Ten candidates are
+  prepared, so a Greenhouse posting whose text fails to download is replaced, and up to
+  five are saved. Posting text has its HTML removed and NUL or broken characters dropped,
+  and is capped at 20,000 characters.
 - **Jobs:** "latest search" is `resumes.last_job_search.batchId`. A comparison is out of
   date when its `resume_version` differs from the resume's current version.
 - **Never trust IDs from the body** for ownership; only `req.user.id`.

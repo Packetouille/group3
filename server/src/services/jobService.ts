@@ -17,7 +17,7 @@ import {
 } from "./ai/comparison";
 import { askOpenAI } from "./ai/openai";
 import { downloadBoard, withDescription } from "./jobBoards";
-import { inSearchArea, pickBest } from "./jobSearch";
+import { inSearchArea, pickBest, resultLimit } from "./jobSearch";
 import { findResume } from "./resumeService";
 
 const toJob = (job: JobMatchModel) => ({
@@ -179,11 +179,14 @@ export async function searchJobs(studentId: string, input: JobSearchInput): Prom
   }
   const postings = boards.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
   const inArea = postings.filter((posting) => inSearchArea(posting, filters));
-  const picked = pickBest(inArea, filters.roleLevel, profile.targetRole);
-  const described = await Promise.allSettled(picked.map(withDescription));
-  const jobs = described.flatMap((result) =>
-    result.status === "fulfilled" && result.value.descriptionText ? [result.value] : []
-  );
+  // Spare candidates replace any whose posting text fails to download or is empty.
+  const candidates = pickBest(inArea, filters.roleLevel, profile.targetRole, resultLimit * 2);
+  const described = await Promise.allSettled(candidates.map(withDescription));
+  const withText = candidates.flatMap((posting, index) => {
+    const result = described[index]!;
+    return result.status === "fulfilled" && result.value.descriptionText ? [{ ...posting, job: result.value }] : [];
+  });
+  const jobs = pickBest(withText, filters.roleLevel, profile.targetRole).map(({ job }) => job);
   logger.info(
     { failed, postings: postings.length, inArea: inArea.length, saved: jobs.length, durationMs: Date.now() - started },
     "Job search"

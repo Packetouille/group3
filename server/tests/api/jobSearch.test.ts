@@ -96,10 +96,11 @@ it("saves the best jobs as the latest search, with filters from the profile", as
     [4, "greenhouse", null],
     [5, "ashby", null],
   ]);
-  // Greenhouse posting text is downloaded only for the jobs kept.
+  // Greenhouse posting text is downloaded only for the candidates, never for the London job.
   expect(boardsRequested().filter((url) => url.includes("/jobs/"))).toEqual([
     boardUrls.greenhouseJob(101),
     boardUrls.greenhouseJob(104),
+    boardUrls.greenhouseJob(102),
   ]);
 
   const resume = await resumeOf(api.johnId);
@@ -142,6 +143,20 @@ it("uses the filters sent", async () => {
     openToRemote: false,
   });
   expect(titles(data)).toEqual(["Data Analyst Intern at Northwind"]);
+});
+
+it("replaces a job whose posting text fails to download with the next best", async () => {
+  replies = { ...savedReplies };
+  delete replies[boardUrls.greenhouseJob(101)];
+  const res = await search();
+  expect(res.status).toBe(201);
+  expect(titles(await dataOf(res))).toEqual([
+    "Data Analyst Intern at Northwind",
+    "Product Design Intern at Brightline",
+    "Marketing Intern at Acme Health",
+    "Junior Web Developer at Brightline",
+    "Senior Software Engineer at Acme Health",
+  ]);
 });
 
 it("skips a board that fails, and a posting that fails or has no text", async () => {

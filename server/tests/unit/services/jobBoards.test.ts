@@ -23,7 +23,8 @@ const [acme, northwind, brightline] = testEmployers as [
 ];
 const fetchMock = jest.spyOn(global, "fetch");
 
-afterEach(() => fetchMock.mockReset());
+// A test that forgets to answer a download fails instead of reaching a real board.
+beforeEach(() => fetchMock.mockReset().mockRejectedValue(new Error("Tests don't download real boards")));
 
 describe("fromGreenhouse", () => {
   it("converts the job list, skipping a job with a link that isn't http(s)", () => {
@@ -55,6 +56,15 @@ describe("fromGreenhouse", () => {
       ["unknown", "internship", false],
       ["remote", "internship", true],
     ]);
+  });
+
+  it("splits a location field that lists several places, and doesn't call a job with an office remote", () => {
+    const [posting] = fromGreenhouse(
+      { jobs: [{ ...greenhouseList.jobs[0], location: { name: "San Francisco, CA, US; Remote, US" } }] },
+      acme
+    );
+    expect(posting!.places).toEqual(["San Francisco, CA, US", "Remote, US"]);
+    expect(posting!.job).toMatchObject({ location: "San Francisco, CA, US; Remote, US", workplace: "unknown" });
   });
 
   it("downloads the posting text only when asked, decoding Greenhouse's escaped HTML", async () => {
@@ -97,6 +107,11 @@ describe("fromLever", () => {
       northwind
     );
     expect(posting!.job.roleLevel).toBe("internship");
+  });
+
+  it("leaves out a date the database can't store", () => {
+    const [posting] = fromLever([{ ...leverPostings[0], createdAt: -8.64e15 }], northwind);
+    expect(posting!.job.publishedAt).toBeNull();
   });
 });
 
@@ -145,6 +160,15 @@ describe("htmlToText", () => {
     ).toBe("A & B’s\n\n\n- One\n- Two\n");
     expect(htmlToText("&unknown; &#99999999;")).toBe("&unknown; &#99999999;");
   });
+
+  it("reads at most 100,000 characters of HTML, and stays fast on broken HTML", () => {
+    expect(htmlToText("x".repeat(150_000))).toHaveLength(100_000);
+    const started = Date.now();
+    htmlToText("<".repeat(200_000));
+    htmlToText("<script ".repeat(40_000));
+    htmlToText("<li".repeat(100_000));
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
 });
 
 describe("roleLevelOf", () => {
@@ -157,6 +181,7 @@ describe("roleLevelOf", () => {
     ["Senior Software Engineer", "other"],
     ["Software Engineer II", "other"],
     ["Head of Early Career Recruiting", "other"],
+    ["Quantitative Trader – 2027 Grads", "entry_level"],
     ["Associate Product Manager (New Grad)", "entry_level"],
     ["Product Manager Intern", "internship"],
     ["Manager, Software Engineering", "other"],

@@ -36,12 +36,21 @@ describe("inSearchArea", () => {
       "Bellevue, Washington; Mountain View, California",
       "New York City",
       "Austin, TX (Hybrid)",
+      "San Francisco, CA, US",
       "United States",
       "USA",
     ]) {
       expect([place, inSearchArea(posting([place]), usOnSite)]).toEqual([place, true]);
     }
-    for (const place of ["London", "Toronto, ON", "Dublin", "Sydney, Australia", "Columbus Circle Ltd", "In-Office"]) {
+    for (const place of [
+      "London",
+      "Toronto, ON",
+      "Toronto, ON, CA",
+      "Dublin",
+      "Sydney, Australia",
+      "Columbus Circle Ltd",
+      "In-Office",
+    ]) {
       expect([place, inSearchArea(posting([place]), usOnSite)]).toEqual([place, false]);
     }
     expect(inSearchArea(posting([]), usOnSite)).toBe(false);
@@ -114,7 +123,7 @@ describe("pickBest", () => {
     expect(titles(picked)).toEqual(["Junior Web Developer at Acme Health", "Senior Software Engineer at Brightline"]);
   });
 
-  it("ranks jobs only for master's or PhD students last, unless undergraduates can apply too", () => {
+  it("ranks jobs for high school students, or only for master's or PhD students, last", () => {
     const picked = pickBest(
       [
         job("2027 Summer Intern, MS/PhD, Software Engineer", "Waymo", "internship"),
@@ -133,6 +142,18 @@ describe("pickBest", () => {
       "2027 Summer Intern, MS/PhD, Software Engineer at Waymo",
       "Master’s Software Engineering Internship at Pinterest",
     ]);
+    const highSchool = pickBest(
+      [
+        job("High School Internship, Software Engineering", "Stripe", "internship"),
+        job("Marketing Intern", "Acme Health", "internship"),
+      ],
+      "internship",
+      "Software engineering"
+    );
+    expect(titles(highSchool)).toEqual([
+      "Marketing Intern at Acme Health",
+      "High School Internship, Software Engineering at Stripe",
+    ]);
   });
 
   it("treats the role level as a preference, not a filter", () => {
@@ -148,18 +169,29 @@ describe("pickBest", () => {
     expect(titles(pickBest(jobs, "both", null))).toHaveLength(2);
   });
 
-  it("picks one job per company first, then fills the rest, up to five", () => {
+  it("picks each company's best fitting job first, then fills the rest, up to five", () => {
     const many = Array.from({ length: 6 }, (_, index) =>
       job(`Software Engineering Intern ${index}`, "Big Co", "internship")
     );
     const picked = pickBest(
-      [...many, job("Marketing Intern", "Small Co", "internship")],
+      [
+        ...many,
+        job("Software Developer Intern", "Small Co", "internship"),
+        // Not picked first: a senior job, one for another degree, and one that isn't the target role.
+        job("Senior Software Engineer", "Senior Co", "other"),
+        job("Software Engineering Intern, MS/PhD", "Grad Co", "internship"),
+        job("Marketing Intern", "Marketing Co", "internship"),
+      ],
       "internship",
       "Software engineering"
     );
-    expect(picked).toHaveLength(5);
-    expect(titles(picked)).toContain("Marketing Intern at Small Co");
-    expect(titles(picked)[0]).toBe("Software Engineering Intern 0 at Big Co");
+    expect(titles(picked)).toEqual([
+      "Software Engineering Intern 0 at Big Co",
+      "Software Engineering Intern 1 at Big Co",
+      "Software Engineering Intern 2 at Big Co",
+      "Software Engineering Intern 3 at Big Co",
+      "Software Developer Intern at Small Co",
+    ]);
   });
 
   it("breaks ties with the newest posting first", () => {
