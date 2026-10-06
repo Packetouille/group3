@@ -1,9 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import { type ResumeDocument, resumeLimits } from "../schemas/resume";
+import { type ResumeDocument, type ResumeItem, resumeLimits } from "../schemas/resume";
 import type { SuggestionChange } from "../schemas/suggestion";
 import { HttpException } from "../utils/httpExceptions";
-
-type Item = { id: string; bullets?: { id: string; text: string }[] } & Record<string, unknown>;
 
 const conflict = (reason: string) =>
   new HttpException(409, `${reason} Reload your resume and review the suggestion again.`);
@@ -29,7 +27,7 @@ export function approvedValue(change: SuggestionChange, editedText?: string): un
 export function applyChange(document: ResumeDocument, change: SuggestionChange): ResumeDocument {
   const copy = structuredClone(document);
   const findItem = (section: Exclude<keyof ResumeDocument, "contact">, itemId: string) => {
-    const item = (copy[section] as Item[]).find((candidate) => candidate.id === itemId);
+    const item = (copy[section] as ResumeItem[]).find((candidate) => candidate.id === itemId);
     if (!item) throw conflict("That part of your resume no longer exists.");
     return item;
   };
