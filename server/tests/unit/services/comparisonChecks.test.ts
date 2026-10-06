@@ -154,6 +154,14 @@ describe("checkComparison", () => {
     }
   });
 
+  it("keeps evidence only on demonstrated requirements", () => {
+    const result = check([
+      requirement({ requirement: "React", assessment: "missing" }),
+      requirement({ requirement: "SQL", postingExcerpt: "Knowledge of SQL", assessment: "unverified" }),
+    ])!;
+    expect(result.requirements.map((kept) => kept.resumeEvidence)).toEqual([[], []]);
+  });
+
   it("replaces a downgraded requirement's explanation, so the AI's claim isn't shown", () => {
     const claim = requirement({
       requirement: "SQL",

@@ -136,14 +136,16 @@ export function checkComparison(
       const repeated = resumeEvidence.some((kept) => JSON.stringify(kept) === JSON.stringify(saved));
       if (saved && !repeated && resumeEvidence.length < maxEvidence) resumeEvidence.push(saved);
     }
-    // Without evidence, "demonstrated" becomes "unverified", and a plain note replaces the AI's claim.
+    // Without evidence, "demonstrated" becomes "unverified", and a plain note replaces the AI's claim. Evidence
+    // belongs only to demonstrated requirements.
     const downgraded = candidate.assessment === "demonstrated" && !resumeEvidence.length;
+    const assessment = downgraded ? "unverified" : candidate.assessment;
     requirements.push({
       requirement,
       postingExcerpt,
-      assessment: downgraded ? "unverified" : candidate.assessment,
+      assessment,
       explanation: downgraded ? notShown : explanation,
-      resumeEvidence,
+      resumeEvidence: assessment === "demonstrated" ? resumeEvidence : [],
     });
   }
   if (!requirements.length) return null;

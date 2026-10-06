@@ -2,7 +2,6 @@ import { literal, type Order, type Transaction } from "sequelize";
 import { sequelize } from "../database";
 import { JobMatch, ResumeAnalysis } from "../database/models";
 import type { JobMatchModel } from "../database/models/jobMatch";
-import type { ResumeAnalysisModel } from "../database/models/resumeAnalysis";
 import type { AnalysisResult } from "../schemas/analysis";
 import { HttpException } from "../utils/httpExceptions";
 import { logger } from "../utils/logger";
@@ -101,10 +100,15 @@ export async function compareJob(studentId: string, jobId: string): Promise<JobD
   const resume = await findResume(studentId);
   const job = await JobMatch.findOne({ where: { id: jobId, resumeId: resume.id } });
   if (!job) throw new HttpException(404, "Job not found");
-  const latestOf = (transaction?: Transaction) =>
-    ResumeAnalysis.findOne({ where: { jobMatchId: job.id }, order: newestFirst, transaction });
-  const isCurrent = (comparison: ResumeAnalysisModel | null) => comparison?.resumeVersion === resume.version;
-  if (isCurrent(await latestOf())) return { ...(await getJob(studentId, jobId)), created: false };
+  // The version of the latest comparison, without loading its resume copy and result.
+  const latestVersion = async (transaction?: Transaction) =>
+    (await ResumeAnalysis.findOne({
+      where: { jobMatchId: job.id },
+      order: newestFirst,
+      attributes: ["resumeVersion"],
+      transaction,
+    }))?.resumeVersion ?? 0;
+  if ((await latestVersion()) === resume.version) return { ...(await getJob(studentId, jobId)), created: false };
 
   const { answer, model } = await askOpenAI({
     name: "comparison",
@@ -126,7 +130,7 @@ export async function compareJob(studentId: string, jobId: string): Promise<JobD
       throw new HttpException(404, "Job not found");
     }
     // Another request saved first, maybe for a newer resume; versions only go up.
-    if (((await latestOf(transaction))?.resumeVersion ?? 0) >= resume.version) return false;
+    if ((await latestVersion(transaction)) >= resume.version) return false;
     await ResumeAnalysis.create(
       {
         jobMatchId: job.id,
