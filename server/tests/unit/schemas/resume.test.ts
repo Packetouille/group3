@@ -75,10 +75,11 @@ describe("lastJobSearchSchema", () => {
       batchId: randomUUID(),
       searchedAt: new Date().toISOString(),
       resumeVersion: 1,
-      filters: {},
+      filters: { roleLevel: "internship", location: "US", openToRemote: true },
       resultCount: 0,
     };
     expect(lastJobSearchSchema.safeParse(search).success).toBe(true);
     expect(lastJobSearchSchema.safeParse({ ...search, resultCount: -1 }).success).toBe(false);
+    expect(lastJobSearchSchema.safeParse({ ...search, filters: {} }).success).toBe(false);
   });
 });

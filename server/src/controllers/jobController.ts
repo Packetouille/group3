@@ -1,3 +1,4 @@
+import type { JobSearchInput } from "../schemas/resume";
 import * as jobService from "../services/jobService";
 import type { JobDetail, JobList } from "../services/jobService";
 import type { BaseContext, HandlerResult } from "../utils/handler";
@@ -27,4 +28,13 @@ export interface CompareJobContext extends BaseContext {
 export async function compareJobHandler(ctx: CompareJobContext): Promise<HandlerResult<JobDetail>> {
   const { created, ...detail } = await jobService.compareJob(ctx.userId, ctx.jobId);
   return { data: detail, statusCode: created ? 201 : 200 };
+}
+
+export interface SearchJobsContext extends BaseContext {
+  userId: string;
+  input: JobSearchInput;
+}
+
+export async function searchJobsHandler(ctx: SearchJobsContext): Promise<HandlerResult<JobList>> {
+  return { data: await jobService.searchJobs(ctx.userId, ctx.input), statusCode: 201 };
 }

@@ -360,6 +360,47 @@
       "name": "Jobs",
       "item": [
         {
+          "name": "Search for jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const jobs = pm.response.code === 201 ? pm.response.json().data.jobs : [];",
+                  "if (jobs.length) pm.collectionVariables.set(\"jobId\", jobs[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "search"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleLevel\": \"internship\",\n  \"location\": \"US\",\n  \"openToRemote\": true\n}"
+            },
+            "description": "Downloads the open jobs of every company in server/src/config/employers.ts from their public job boards (free; no OpenAI), keeps the ones in the location (or remote, if openToRemote is true), and saves the best five as the latest search (201). roleLevel is internship, entry_level, or both; it ranks jobs rather than removing them. Filters left out come from the profile, and location defaults to US. Takes a few seconds. Limited to 20 searches per student per hour. Also remembers the first job for \"Get a job\". This replaces the student's job list; to put John's demo jobs back, see \"Trying the API with Postman\" in the README."
+          }
+        },
+        {
           "name": "List my jobs",
           "event": [
             {
