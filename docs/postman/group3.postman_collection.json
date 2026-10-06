@@ -420,6 +420,38 @@
             },
             "description": "Run \"List my jobs\" first. Shows that job's posting and its latest comparison; to see another job, set jobId to its id."
           }
+        },
+        {
+          "name": "Compare my resume with the job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Compared (201), or already current (200)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"Returned a comparison\", () => pm.expect(pm.response.json().data.comparison).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/comparison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs",
+                "{{jobId}}",
+                "comparison"
+              ]
+            },
+            "description": "Run \"List my jobs\" first. If the job's latest comparison already uses the current resume, returns it without calling OpenAI (200). Otherwise calls OpenAI (a real, paid call of well under a cent), keeps only what checks out against the posting and the resume, and saves it (201); if nothing in the AI's answer checks out, it returns 502 and saves nothing. Limited to 20 calls per student per hour. To see a real call, save the resume first (Resume folder), which makes the comparisons out of date. This changes John's demo data; to restore it, see \"Trying the API with Postman\" in the README."
+          }
         }
       ]
     },
