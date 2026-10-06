@@ -113,7 +113,7 @@ export const roleLevelOf = (...texts: (string | null | undefined)[]): RoleLevel 
 };
 
 const httpUrl = z.url({ protocol: /^https?$/ });
-const title = z.string().trim().min(1);
+const title = z.string().trim().min(1).max(500);
 const optional = z.string().nullish();
 
 // A board in an unexpected shape fails as a whole; a single odd job is skipped.
@@ -139,7 +139,8 @@ const greenhouseUrl = (board: string) => `https://boards-api.greenhouse.io/v1/bo
 export function fromGreenhouse(json: unknown, { company, board }: Employer): Posting[] {
   const { jobs } = z.object({ jobs: z.unknown() }).parse(json);
   return jobsOf(jobs, greenhouseJob).map((job): Posting => {
-    // One location field can list several places: "San Francisco, CA, US; Remote, US".
+    // One location field can list several places: "San Francisco, CA, US; Remote, US". A comma list ending in
+    // "Remote" stays one remote place, since "Maryland, USA, Remote" is far more common than "Chicago, Remote".
     const places = placesOf(...(job.location?.name ?? "").split(/[;•]/));
     return {
       job: {

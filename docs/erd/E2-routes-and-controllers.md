@@ -146,7 +146,7 @@ All require `authenticate`. Bodies and responses use camelCase.
 | `GET /api/review` | `{ count, suggestions, questions, waitingNotes }`: pending suggestions (each with its source `note`), open follow-up questions, and notes still waiting for suggestions (so a failed generation can be retried); `count` (the "Review 2" number) is the suggestions plus questions | 200 |
 | `POST /api/suggestions/:id/accept` | Apply the proposal, or the student's edited text (`{ editedText }`), to the resume; record `accepted` or `edited`; returns the updated `{ document, version, savedAt }` (a repeat returns the current resume) | 200 |
 | `POST /api/suggestions/:id/dismiss` | Record `dismissed`; the resume is unchanged; returns `{ suggestion: { id, status, reviewedAt } }` | 200 |
-| `POST /api/jobs/search` | Search the employer list's job boards with filters `{ roleLevel, location, openToRemote }` (defaults from the profile) and save the best 3–5 as a new search; returns the new list, shaped like `GET /api/jobs`; 502 if every board fails | 201 |
+| `POST /api/jobs/search` | Search the employer list's job boards with filters `{ roleLevel, location, openToRemote }` (defaults from the profile) and save the best (up to five) as a new search; returns the new list, shaped like `GET /api/jobs`; 502 if every board fails | 201 |
 | `GET /api/jobs` | `lastJobSearch` (`{ searchedAt, filters }`, or null before the first search) and its jobs in order, each with `source` (for the demo label) and `latestComparison` (`{ fitLabel, outOfDate }`, or null); 404 before setup | 200 |
 | `GET /api/jobs/:id` | `{ job, comparison }`: one job with its posting text and search time, and its latest full comparison (or null) with that comparison's resume snapshot (to label the evidence) and `outOfDate`; another student's job is 404 | 200 |
 | `POST /api/jobs/:id/comparison` | **AI:** compare the current resume with the job and save the result; if the latest comparison already uses the current resume version, return it instead (no OpenAI call); returns the same `{ job, comparison }` as `GET /api/jobs/:id` | 201 / 200 |
@@ -236,7 +236,7 @@ Export needs no endpoint: the client prints the resume from `GET /api/resume`.
   location, workplace, and role level from the posting or the title). Keep jobs in the
   location filter (or remote, if the student is open to it); rank by how well the title
   matches the student's target role and by role level, which is a preference rather than
-  a filter (the design's Brightline result is entry-level). Save the best 3–5 as one
+  a filter (the design's Brightline result is entry-level). Save the best (up to five) as one
   batch and update `last_job_search` (`{ batchId, searchedAt, resumeVersion, filters:
   { roleLevel, location, openToRemote }, resultCount }`, the shape the demo seed uses) in
   the same transaction. Boards that fail are skipped; no matching jobs saves an empty
@@ -247,12 +247,16 @@ Export needs no endpoint: the client prints the resume from `GET /api/resume`.
   request come from the profile, and the location defaults to `US`. A location matches a
   place by name, and `US` matches places naming the country, a state, or a big US job
   market (a heuristic: a smaller city listed alone is missed, and a foreign city whose
-  two-letter region is also a state code, like "Tel Aviv, IL", is counted). A remote job
-  counts if it's open anywhere or in a region that includes the location. A job's score is
-  how much of the target role its title names (words compared by their first five letters)
-  plus its role level: 1 for the wanted level, 0.5 for the other student level or an
-  unlabeled job, and −1 for senior titles and titles for high school, master's, or PhD
-  students, so those come last. Each company's best student-level job naming the target
+  two-letter region is also a state code, like "Tel Aviv, IL", is counted). A location
+  matches as a whole phrase, so "Baltimore" finds more than "Baltimore, MD". A Greenhouse
+  location like "Chicago, Houston, Remote" reads as remote-only, because the same form
+  usually means remote within a region ("Maryland, USA, Remote"); in October 2026 that hid
+  16 offices-or-remote postings, none of them student-level, from students not open to
+  remote. A remote job counts if it's open anywhere or in a region that includes the
+  location. A job's score is how much of the target role its title names (words compared
+  by their first five letters) plus its role level: 1 for the wanted level, 0.5 for the
+  other student level or an unlabeled job, and −1 for senior titles and titles for high
+  school, master's, or PhD students, so those come last. Each company's best student-level job naming the target
   role is picked first, so one large board can't fill the list. Ten candidates are
   prepared, so a Greenhouse posting whose text fails to download is replaced, and up to
   five are saved. Posting text has its HTML removed and NUL or broken characters dropped,
@@ -421,7 +425,7 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 - [x] The employer list config (`src/config/employers.ts`), first filled with 41
       companies whose boards had student roles in October 2026; the group can edit it.
 - [x] Converters for Greenhouse, Lever, and Ashby, with unit tests on saved responses.
-- [x] `POST /api/jobs/search`: download, filter, rank, and save 3–5 postings, updating
+- [x] `POST /api/jobs/search`: download, filter, rank, and save up to five postings, updating
       `last_job_search` in the same transaction.
 - [x] Tests with saved responses: matching and ranking, role level ranks rather than
       removes, a failing board skipped, empty result saved, every board failing keeps the

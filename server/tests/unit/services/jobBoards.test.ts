@@ -58,6 +58,13 @@ describe("fromGreenhouse", () => {
     ]);
   });
 
+  it("skips a job with an empty or overlong title", () => {
+    const titled = (title: string) => fromGreenhouse({ jobs: [{ ...greenhouseList.jobs[0], title }] }, acme);
+    expect(titled("x".repeat(500))).toHaveLength(1);
+    expect(titled("x".repeat(501))).toEqual([]);
+    expect(titled("  ")).toEqual([]);
+  });
+
   it("splits a location field that lists several places, and doesn't call a job with an office remote", () => {
     const [posting] = fromGreenhouse(
       { jobs: [{ ...greenhouseList.jobs[0], location: { name: "San Francisco, CA, US; Remote, US" } }] },

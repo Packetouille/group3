@@ -171,10 +171,13 @@ export async function searchJobs(studentId: string, input: JobSearchInput): Prom
   const boards = await Promise.allSettled(employers.map(downloadBoard));
   const failed = employers.flatMap(({ board }, index) => {
     const result = boards[index]!;
-    return result.status === "rejected" ? [{ board, error: String(result.reason) }] : [];
+    if (result.status === "fulfilled") return [];
+    // A network failure's detail (ENOTFOUND, ECONNRESET) is in its cause.
+    const cause = result.reason instanceof Error && result.reason.cause ? String(result.reason.cause) : undefined;
+    return [{ board, error: String(result.reason), cause }];
   });
   if (failed.length === employers.length) {
-    logger.error({ failed }, "Every job board failed");
+    logger.error({ studentId, failed }, "Every job board failed");
     throw new HttpException(502, "The job boards couldn't be reached. Please try again.");
   }
   const postings = boards.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
@@ -188,7 +191,14 @@ export async function searchJobs(studentId: string, input: JobSearchInput): Prom
   });
   const jobs = pickBest(withText, filters.roleLevel, profile.targetRole).map(({ job }) => job);
   logger.info(
-    { failed, postings: postings.length, inArea: inArea.length, saved: jobs.length, durationMs: Date.now() - started },
+    {
+      studentId,
+      failed,
+      postings: postings.length,
+      inArea: inArea.length,
+      saved: jobs.length,
+      durationMs: Date.now() - started,
+    },
     "Job search"
   );
 
