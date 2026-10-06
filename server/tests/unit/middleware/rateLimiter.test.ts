@@ -8,7 +8,7 @@ jest.mock("../../../src/config/rateLimiter", () => ({
 }));
 
 import { errorHandler } from "../../../src/middleware/errorHandler";
-import { createStudentLimiter } from "../../../src/middleware/rateLimiter";
+import { createStudentLimiter, savedResultsDontCount } from "../../../src/middleware/rateLimiter";
 
 let server: Server;
 let baseUrl: string;
@@ -27,11 +27,7 @@ beforeAll((done) => {
     res.sendStatus(200);
   });
   // Like generating suggestions: a 200 is a repeat that made no OpenAI call, so it doesn't count.
-  const skipRepeats = createStudentLimiter({
-    skipSuccessfulRequests: true,
-    requestWasSuccessful: (_req, res) => res.statusCode === 200,
-  });
-  app.post("/generate", skipRepeats, (req, res) => {
+  app.post("/generate", createStudentLimiter(savedResultsDontCount), (req, res) => {
     res.sendStatus(req.headers["x-repeat"] ? 200 : 201);
   });
   app.use(errorHandler);

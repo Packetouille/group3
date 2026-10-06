@@ -6,7 +6,7 @@ import {
   skipQuestionHandler,
 } from "../controllers/noteController";
 import { authenticate } from "../middleware/authenticate";
-import { createStudentLimiter } from "../middleware/rateLimiter";
+import { createStudentLimiter, savedResultsDontCount } from "../middleware/rateLimiter";
 import { validate } from "../middleware/validate";
 import { noteInputSchema } from "../schemas/note";
 import { type IdParams, idParamsSchema } from "../schemas/params";
@@ -41,13 +41,12 @@ router.post(
   )
 );
 
-// Calls OpenAI, so each student also has an hourly limit. A repeat (200) returns the saved result without a call,
-// so it doesn't count.
+// Calls OpenAI, so each student also has an hourly limit.
 router.post(
   "/:id/suggestions",
   authenticate,
   validate({ params: idParamsSchema }),
-  createStudentLimiter({ skipSuccessfulRequests: true, requestWasSuccessful: (_req, res) => res.statusCode === 200 }),
+  createStudentLimiter(savedResultsDontCount),
   createHandler(
     (req) => ({ requestId: req.requestId, userId: req.user!.id, noteId: (req.params as IdParams).id }),
     generateSuggestionsHandler

@@ -44,3 +44,12 @@ export const rateLimiter: RequestHandler = (req, res, next) => {
 /** Limits each signed-in student; use after authenticate. Each route that creates one keeps its own count. */
 export const createStudentLimiter = (options: Partial<Options> = {}) =>
   createLimiter(studentRateLimit, { keyGenerator: (req) => req.user!.id, ...options });
+
+/**
+ * For AI routes where a 200 returns a saved result without calling OpenAI, so it doesn't count. The request that
+ * loses a race also gets a 200 after its call, so simultaneous requests can undercount; fine for one local server.
+ */
+export const savedResultsDontCount: Partial<Options> = {
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode === 200,
+};

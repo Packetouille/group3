@@ -18,3 +18,13 @@ export interface GetJobContext extends BaseContext {
 export async function getJobHandler(ctx: GetJobContext): Promise<HandlerResult<JobDetail>> {
   return { data: await jobService.getJob(ctx.userId, ctx.jobId) };
 }
+
+export interface CompareJobContext extends BaseContext {
+  userId: string;
+  jobId: string;
+}
+
+export async function compareJobHandler(ctx: CompareJobContext): Promise<HandlerResult<JobDetail>> {
+  const { created, ...detail } = await jobService.compareJob(ctx.userId, ctx.jobId);
+  return { data: detail, statusCode: created ? 201 : 200 };
+}
