@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { targetLevels } from "./profile";
 
 const id = z.uuid();
 const text = z.string().max(200);
@@ -84,12 +85,24 @@ export const emptyResumeDocument = (): ResumeDocument => ({
   experience: [],
 });
 
-// Filters are defined by the jobs epic.
+export const jobSearchFiltersSchema = z.strictObject({
+  roleLevel: z.enum(targetLevels),
+  location: z.string().trim().min(1).max(100),
+  openToRemote: z.boolean(),
+});
+
+export type JobSearchFilters = z.infer<typeof jobSearchFiltersSchema>;
+
+// Missing filters come from the profile.
+export const jobSearchSchema = jobSearchFiltersSchema.partial().default({});
+
+export type JobSearchInput = z.infer<typeof jobSearchSchema>;
+
 export const lastJobSearchSchema = z.strictObject({
   batchId: id,
   searchedAt: z.iso.datetime(),
   resumeVersion: z.number().int().positive(),
-  filters: z.record(z.string(), z.unknown()),
+  filters: jobSearchFiltersSchema,
   resultCount: z.number().int().nonnegative(),
 });
 
