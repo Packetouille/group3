@@ -1,8 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { literal, type Order, type Transaction } from "sequelize";
+import { employers } from "../config/employers";
 import { sequelize } from "../database";
-import { JobMatch, ResumeAnalysis } from "../database/models";
+import { JobMatch, Resume, ResumeAnalysis, StudentProfile } from "../database/models";
 import type { JobMatchModel } from "../database/models/jobMatch";
 import type { AnalysisResult } from "../schemas/analysis";
+import type { JobSearchFilters, JobSearchInput } from "../schemas/resume";
 import { HttpException } from "../utils/httpExceptions";
 import { logger } from "../utils/logger";
 import {
@@ -13,6 +16,8 @@ import {
   comparisonPromptVersion,
 } from "./ai/comparison";
 import { askOpenAI } from "./ai/openai";
+import { downloadBoard, withDescription } from "./jobBoards";
+import { inSearchArea, pickBest } from "./jobSearch";
 import { findResume } from "./resumeService";
 
 const toJob = (job: JobMatchModel) => ({
@@ -146,4 +151,59 @@ export async function compareJob(studentId: string, jobId: string): Promise<JobD
     return true;
   });
   return { ...(await getJob(studentId, jobId)), created };
+}
+
+/**
+ * Downloads the employer list's job boards, keeps the jobs in the student's area, and saves the best few as the
+ * student's latest search. Boards that fail are skipped; if every board fails, the previous search stays.
+ */
+export async function searchJobs(studentId: string, input: JobSearchInput): Promise<JobList> {
+  const resume = await findResume(studentId);
+  const profile = (await StudentProfile.findByPk(studentId))!;
+  const filters: JobSearchFilters = {
+    roleLevel: profile.targetLevel,
+    location: "US",
+    openToRemote: profile.openToRemote,
+    ...input,
+  };
+
+  const started = Date.now();
+  const boards = await Promise.allSettled(employers.map(downloadBoard));
+  const failed = employers.flatMap(({ board }, index) => {
+    const result = boards[index]!;
+    return result.status === "rejected" ? [{ board, error: String(result.reason) }] : [];
+  });
+  if (failed.length === employers.length) {
+    logger.error({ failed }, "Every job board failed");
+    throw new HttpException(502, "The job boards couldn't be reached. Please try again.");
+  }
+  const postings = boards.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
+  const inArea = postings.filter((posting) => inSearchArea(posting, filters));
+  const picked = pickBest(inArea, filters.roleLevel, profile.targetRole);
+  const described = await Promise.allSettled(picked.map(withDescription));
+  const jobs = described.flatMap((result) =>
+    result.status === "fulfilled" && result.value.descriptionText ? [result.value] : []
+  );
+  logger.info(
+    { failed, postings: postings.length, inArea: inArea.length, saved: jobs.length, durationMs: Date.now() - started },
+    "Job search"
+  );
+
+  const batchId = randomUUID();
+  const searchedAt = new Date();
+  await sequelize.transaction(async (transaction) => {
+    await JobMatch.bulkCreate(
+      jobs.map((job, index) => ({ ...job, resumeId: resume.id, batchId, position: index + 1, searchedAt })),
+      { transaction }
+    );
+    const lastJobSearch = {
+      batchId,
+      searchedAt: searchedAt.toISOString(),
+      resumeVersion: resume.version,
+      filters,
+      resultCount: jobs.length,
+    };
+    await Resume.update({ lastJobSearch }, { where: { id: resume.id }, transaction });
+  });
+  return listJobs(studentId);
 }
