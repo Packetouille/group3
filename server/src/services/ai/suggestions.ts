@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { type ResumeDocument, resumeDocumentSchema } from "../../schemas/resume";
+import { type ResumeDocument, resumeDocumentSchema, type ResumeItem } from "../../schemas/resume";
 import { type SuggestionChange, suggestionChangeSchema } from "../../schemas/suggestion";
 import { applyChange } from "../resumeChanges";
+import { clean, namedIn, normalize } from "./text";
 
 // Stored with every generation; change it whenever the instructions or the answer format change.
 export const suggestionsPromptVersion = "suggestions-v1";
@@ -78,20 +79,6 @@ export function suggestionsInput(
   });
 }
 
-// Text is compared ignoring case, spacing, curly quotes, and full-width characters.
-const normalize = (text: string) =>
-  text
-    .normalize("NFKC")
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-
-// Whether the phrase appears as whole words, so "R" isn't found inside "for" and "d barcode s" isn't a quote.
-const namedIn = (text: string, phrase: string) =>
-  new RegExp(`(^|[^\\p{L}\\p{N}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}])`, "u").test(text);
-
 const numberWords = new RegExp(
   `\\b(${[
     "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
@@ -120,9 +107,8 @@ const textsIn = (value: unknown, key = ""): string[] => {
   return [];
 };
 
-type Item = { id: string; bullets?: { id: string; text: string }[] } & Record<string, unknown>;
 const findItem = (document: ResumeDocument, section: Exclude<keyof ResumeDocument, "contact">, itemId: string | null) =>
-  (document[section] as Item[]).find((item) => item.id === itemId);
+  (document[section] as ResumeItem[]).find((item) => item.id === itemId);
 
 // The change an edit describes, with the server's before value and new IDs; null when it isn't an allowed edit.
 function toChange(edit: Edit, text: string, document: ResumeDocument): SuggestionChange | null {
@@ -188,9 +174,12 @@ export function checkEdits(edits: Edit[], document: ResumeDocument, notes: Sourc
   const checked: CheckedSuggestion[] = [];
 
   for (const edit of edits.slice(0, maxEdits)) {
-    const [text, quote, title, rationale] = [edit.text, edit.quote, edit.title, edit.rationale].map((value) =>
-      value.replace(/\s+/g, " ").trim()
-    ) as [string, string, string, string];
+    const [text, quote, title, rationale] = [edit.text, edit.quote, edit.title, edit.rationale].map(clean) as [
+      string,
+      string,
+      string,
+      string,
+    ];
     if (!text || text.length > 300 || !title || title.length > 80 || !rationale || rationale.length > 500) continue;
 
     // The quote must be whole words from one of the notes: at least three, or the whole note if it's shorter.

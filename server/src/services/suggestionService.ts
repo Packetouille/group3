@@ -9,6 +9,7 @@ import type { AcceptSuggestionInput, SuggestionChange } from "../schemas/suggest
 import { HttpException } from "../utils/httpExceptions";
 import { logger } from "../utils/logger";
 import { askOpenAI } from "./ai/openai";
+import { clean } from "./ai/text";
 import {
   checkEdits,
   suggestionsAnswerSchema,
@@ -120,7 +121,7 @@ export async function generateSuggestions(studentId: string, noteId: string): Pr
     maxOutputTokens: 4000,
   });
   // Answers never get their own question, so questions can't chain; an overlong question is dropped.
-  const asked = answer.followUpQuestion?.replace(/\s+/g, " ").trim();
+  const asked = answer.followUpQuestion && clean(answer.followUpQuestion);
   const question = note.parentNoteId || !asked || asked.length > 300 ? null : asked;
 
   return sequelize.transaction(async (transaction) => {

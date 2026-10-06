@@ -72,6 +72,9 @@ export const resumeDocumentSchema = z
 
 export type ResumeDocument = z.infer<typeof resumeDocumentSchema>;
 
+// Any list entry (education, project, job, ...), with bullets when it has them.
+export type ResumeItem = { id: string; bullets?: { id: string; text: string }[] } & Record<string, unknown>;
+
 export const emptyResumeDocument = (): ResumeDocument => ({
   contact: { fullName: "", email: "", phone: "", location: "", links: [] },
   education: [],

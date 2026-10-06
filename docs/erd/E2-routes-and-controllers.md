@@ -1,6 +1,6 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** in progress; API.1–API.6, AI.1, and AI.2 are done; AI.3 and API.7 remain.\
+**Status:** in progress; API.1–API.6 and AI.1–AI.3 are done; API.7 remains.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
@@ -149,7 +149,7 @@ All require `authenticate`. Bodies and responses use camelCase.
 | `POST /api/jobs/search` | Search the employer list's job boards with filters `{ roleLevel, location, openToRemote }` (defaults from the profile) and save the best 3–5 as a new search | 201 |
 | `GET /api/jobs` | `lastJobSearch` (`{ searchedAt, filters }`, or null before the first search) and its jobs in order, each with `source` (for the demo label) and `latestComparison` (`{ fitLabel, outOfDate }`, or null); 404 before setup | 200 |
 | `GET /api/jobs/:id` | `{ job, comparison }`: one job with its posting text and search time, and its latest full comparison (or null) with that comparison's resume snapshot (to label the evidence) and `outOfDate`; another student's job is 404 | 200 |
-| `POST /api/jobs/:id/comparison` | **AI:** compare the current resume with the job and save the result; if the latest comparison already uses the current resume version, return it instead | 201 / 200 |
+| `POST /api/jobs/:id/comparison` | **AI:** compare the current resume with the job and save the result; if the latest comparison already uses the current resume version, return it instead (no OpenAI call); returns the same `{ job, comparison }` as `GET /api/jobs/:id` | 201 / 200 |
 
 Export needs no endpoint: the client prints the resume from `GET /api/resume`.
 
@@ -210,6 +210,19 @@ Export needs no endpoint: the client prints the resume from `GET /api/resume`.
   requirement whose posting quote fails is dropped. Return 502 and save nothing only if
   no valid requirement is left. Save the result with a copy of the resume, its version,
   and saved time.
+  Details: up to ten different requirements, with up to three pieces of evidence each,
+  are kept, counting only those that pass. A posting excerpt must be at least three whole
+  words from the posting; a resume quote must be at least three words or the whole value
+  (for a list like `technologies`, one whole entry). Evidence names a bullet or a field of
+  an existing item; of the contact details, only the location counts. A "demonstrated"
+  requirement left without evidence becomes "unverified", and its explanation is replaced
+  with "Your resume doesn't clearly show this." The fit label is lowered (never raised) to
+  what the share still demonstrated supports: none is `insufficient_evidence`, under half
+  is `partial`, under 80% is `good`; a lowered label clears the summary. Whether evidence
+  is relevant and how explanations are worded can't be fully checked. Only the contact
+  location is sent to OpenAI. One short transaction locks the job, so two simultaneous
+  requests save one comparison and a comparison of an older resume never lands on top of
+  a newer one; a repeat doesn't count against the per-student limit.
 - **Job search:** load the employer list and download every listed board's open jobs in
   parallel, each with a short timeout.
 
@@ -381,10 +394,10 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 
 ### AI.3 Comparison
 
-- [ ] Prompt (versioned) and the flat AI answer schema for a comparison.
-- [ ] `POST /api/jobs/:id/comparison` with the checks under "Comparison", returning the
+- [x] Prompt (versioned) and the flat AI answer schema for a comparison.
+- [x] `POST /api/jobs/:id/comparison` with the checks under "Comparison", returning the
       latest comparison when it is already current.
-- [ ] Tests with sample answers: saved; bad evidence dropped and "demonstrated" downgraded;
+- [x] Tests with sample answers: saved; bad evidence dropped and "demonstrated" downgraded;
       bad posting quote dropped; nothing valid left (502, nothing saved); current
       comparison returned without a call; Jane (404).
 
