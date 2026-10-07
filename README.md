@@ -133,7 +133,7 @@ Click inside the terminal and press **Ctrl + C** (on Mac too: the Control key, n
 | Windows: `npm.ps1 cannot be loaded because running scripts is disabled on this system` | Run this once, then try your command again: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force` |
 | `Invalid environment variables` | The `server/.env` file is missing, or its `DATABASE_URL` or `SUPABASE_URL` line is missing or wrong. Redo step 6. |
 | http://localhost:4000/api/health shows `"database":"down"` | Check that the `DATABASE_URL` line matches exactly what Andres sent, then stop and restart the app. If it still says down, tell Andres. Some networks need a different connection line. |
-| The page says **The client's settings are missing** | The `client/.env` file is missing a value. Redo the client part of step 6, then stop and restart the app. |
+| The page says **The client's settings are missing** | The `client/.env` file is missing a value, or `VITE_SUPABASE_URL` doesn't start with `https://`. Redo the client part of step 6, then stop and restart the app. |
 | `EADDRINUSE` or "port already in use" | The app is already running in another terminal. Stop it there with Ctrl + C, or close VS Code and open it again. |
 | The terminal shows a different address, like `http://localhost:5174/` | Something else was using the usual address. Open the address the terminal shows. |
 | The page won't load | Make sure `npm run dev` is still running in the terminal and hasn't stopped with an error. |
