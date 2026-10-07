@@ -145,6 +145,7 @@ client/   React + TypeScript (Vite), Tailwind CSS, Redux Toolkit
 server/   Express + TypeScript, Sequelize (Supabase Postgres)
   src/    routes → controllers → services, plus middleware, config, schemas, types, utils, database
   tests/  unit/ and integration/ (Jest), database/ and api/ (real test database)
+docs/api/       API reference: every endpoint and how to use it
 docs/postman/   Postman collection and environment for trying the API
 ```
 

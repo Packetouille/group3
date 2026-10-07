@@ -7,11 +7,12 @@ also include an entity relationship diagram.
 | Document | Status | Branch |
 | --- | --- | --- |
 | [E1 — Database and models](E1-database-foundation.md) | Done | merged to `main` |
-| [E2 — Routes, controllers, and OpenAI](E2-routes-and-controllers.md) | Proposed | `e2-routes-plan` |
+| [E2 — Routes, controllers, and OpenAI](E2-routes-and-controllers.md) | Done | merged to `main` |
+| [E3 — Client foundation](E3-client-foundation.md) | Proposed | plan merged to `main`; tickets not started |
 
 The project targets a short demo on **November 3, 2026** and the completed MVP on
-**December 1, 2026**. E1 covers only the database and models; routes, controllers,
-services, and UI are planned in later epics.
+**December 1, 2026**. E1 covers the database and models, E2 the API, and E3 the client's foundation;
+the workspace screens are planned in later epics.
 
 Ticket IDs such as `DB.1` are planning references inside the document, not existing
 GitHub issues. An unchecked item describes work still to be implemented.
