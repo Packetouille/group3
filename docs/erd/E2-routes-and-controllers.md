@@ -1,13 +1,13 @@
 # E2: Routes, controllers, and OpenAI
 
-**Status:** done; API.1–API.7 and AI.1–AI.3 are complete.\
+**Status:** done; API.1–API.8 and AI.1–AI.3 are complete.\
 **Product:** name not chosen yet; "Group 3" is the placeholder.\
 **Repo:** `group3`; one branch per ticket.\
 **Scope:** the authenticated REST API over the E1 tables (routes, controllers, the
 services they call, request schemas), the OpenAI integration behind suggestions and
 resume–job comparisons, and live job search from a curated employer list, with tests.\
 **Not in scope:** the React client, including Supabase sign-up and login screens.\
-**Tickets:** API.1–API.7 and AI.1–AI.3 below; planning IDs, not existing GitHub issues.
+**Tickets:** API.1–API.8 and AI.1–AI.3 below; planning IDs, not existing GitHub issues.
 
 ## Goal
 
@@ -61,7 +61,7 @@ The existing health controller is renamed `getHealthHandler` to match.
 | Browser (`supabase-js`) | Signs up and logs in, stores both tokens, refreshes automatically, and sends the current access token as `Authorization: Bearer <token>` on every API request | UI epic |
 | Our server | Verifies the access token on every request and takes the student's ID from it; returns 401 for a missing, forged, expired, anonymous, or wrong-project token | API.1 |
 
-The server has no login, refresh, or logout endpoints and never stores tokens. Both
+The server has no sign-up, login, refresh, or logout endpoints and never stores tokens. Both
 projects sign tokens with ES256 key pairs and publish the public keys at
 `https://<project>.supabase.co/auth/v1/.well-known/jwks.json`. An `authenticate`
 middleware verifies the signature against those keys (jose's `createRemoteJWKSet`, which
@@ -291,8 +291,9 @@ and an environment template, `docs/postman/local.postman_environment.json`. Each
 adds its requests, so every endpoint can be tried as soon as it merges.
 - An "Auth" folder logs in as John or Jane through Supabase's Auth API
   (`POST {{supabaseUrl}}/auth/v1/token?grant_type=password` with the project's
-  publishable key) and a test script saves the `access_token`; the collection sends
-  `Bearer {{accessToken}}` on every request. Tokens last an hour; log in again on a 401.
+  publishable key), or creates a new account (`POST {{supabaseUrl}}/auth/v1/signup`), and a
+  test script saves the `access_token`; the collection sends `Bearer {{accessToken}}` on
+  every request. Tokens last an hour; log in again on a 401.
 - Every endpoint has a request with the right method, URL (`{{baseUrl}}`, default
   `http://localhost:4000`), and an example body, plus a status check, so the collection
   runner can smoke-test the whole API.
@@ -322,6 +323,7 @@ ready.
 | **AI.2** | Generating suggestions and follow-up questions |
 | **AI.3** | Resume–job comparison |
 | **API.7** | Live job search from the employer list |
+| **API.8** | Account creation through Supabase |
 
 ### API.1 Authentication and test setup
 
@@ -430,6 +432,25 @@ and every other token gets 401 (or 503 when the keys are unavailable).
 - [x] Tests with saved responses: matching and ranking, role level ranks rather than
       removes, a failing board skipped, empty result saved, every board failing keeps the
       previous batch, and results saved only to the searching student's resume.
+
+### API.8 Account creation through Supabase
+
+Supabase creates accounts, not our server (see "Auth"), so this ticket adds no endpoint. It
+covers the project settings and a way to create an account outside the app. The app's
+create-account form is E3's UI.4, and first-login setup is API.2's `POST /api/me`.
+
+- [x] "Confirm email" off in both Supabase projects (API.2), so a new account is signed in
+      at once.
+- [x] A minimum password length of 8 in the shared Supabase project's Auth settings (manual
+      step), matching the design's "Use at least 8 characters". The test project's tests
+      never create accounts.
+- [x] Postman:
+  - an Auth → "Create an account" request (`POST {{supabaseUrl}}/auth/v1/signup` with
+    `newEmail`, `newPassword`, and `newName`) that saves the new account's token;
+  - "Set up my profile" sends `newName`.
+- [x] The API reference's "Creating an account" section.
+- [x] Manual check in Postman: create an account, then set up its profile, which also
+      creates its empty resume.
 
 ## Later epics
 

@@ -123,6 +123,55 @@
               ]
             }
           }
+        },
+        {
+          "name": "Create an account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Account created\", () => pm.response.to.have.status(200));",
+                  "const token = pm.response.code === 200 ? pm.response.json().access_token : undefined;",
+                  "if (token) pm.collectionVariables.set(\"accessToken\", token);",
+                  "pm.test(\"Signed in (token saved)\", () => pm.expect(token).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishableKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{newEmail}}\",\n  \"password\": \"{{newPassword}}\",\n  \"data\": { \"full_name\": \"{{newName}}\" }\n}"
+            },
+            "url": {
+              "raw": "{{supabaseUrl}}/auth/v1/signup",
+              "host": [
+                "{{supabaseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "signup"
+              ]
+            },
+            "description": "Creates an account through Supabase's Auth API (our server has no sign-up endpoint; the app's \"Create account\" card does the same thing with supabase-js). Fill in newEmail and newPassword (at least 8 characters) first; newName is the name to show. Email confirmation is off in the dev project, so the account is signed in at once and its token is saved like a login. Then send Profile → \"Set up my profile\" to create its profile and empty resume. Sending it again with the same email fails, because the account already exists."
+          }
         }
       ]
     },
@@ -229,9 +278,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Jane Doe\"\n}"
+              "raw": "{\n  \"displayName\": \"{{newName}}\"\n}"
             },
-            "description": "First-login setup: creates the profile and an empty resume. Repeating it returns the existing profile (200)."
+            "description": "First-login setup: creates the profile and an empty resume, named newName (the name used by Auth → \"Create an account\"). Repeating it returns the existing profile unchanged (200), so it's safe to send as John or Jane."
           }
         },
         {
@@ -617,7 +666,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Answered (201), or already answered or skipped (409)\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                  "pm.test(\"Answered (201), or already answered or skipped (409)\", () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"noteId\", pm.response.json().data.note.id);"
                 ]
               }
             }
@@ -646,7 +696,7 @@
               "mode": "raw",
               "raw": "{\n  \"category\": \"project\",\n  \"body\": \"I built it with two classmates. I designed the database schema and the search.\"\n}"
             },
-            "description": "Run \"Get my review\" first. Answers that question with a new note; answering or skipping it again returns 409. Only John has a question, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
+            "description": "Run \"Get my review\" first. Answers that question with a new note, and remembers that note for \"Get suggestions for the note\". Answering or skipping it again returns 409. Only John has a question, so this changes his demo data. To restore it, see \"Trying the API with Postman\" in the README."
           }
         },
         {
@@ -824,6 +874,21 @@
     {
       "key": "janePassword",
       "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newName",
+      "value": "New Student",
       "type": "string"
     },
     {
