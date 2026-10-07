@@ -63,6 +63,7 @@ store/thunks/authThunks.ts
 | Component | `src/components/{ui,layout,auth,features/<Area>}/PascalCase.tsx` | `ui/` is shared building blocks; `features/<Area>/` belongs to one area; props as an interface above the component |
 | Hook | `src/hooks/useX.ts` | Only when it bundles real logic (for example, first-login setup); otherwise components call the generated hooks directly |
 | Validation | `src/utils/<area>Validation.ts` | Plain functions returning error messages; no form library |
+| Settings and clients | `src/lib/` | `env.ts` checks `client/.env`; `supabase.ts` (UI.4) creates the Supabase client |
 | Test | `client/tests/unit/` and `client/tests/integration/` | Unit tests for helpers, slices, and the base query; integration tests render pages with the store, router, and a mocked API |
 
 **Using the hooks** (from gftd-frontend's reviews):
@@ -88,13 +89,12 @@ store/thunks/authThunks.ts
 
 ## Decisions
 
-**Node 24 LTS.**
-- The test tools and router need newer Node than this machine's 22.14: jsdom 30 needs
-  22.22.2 or later, and React Router 8 needs 22.22.
-- The README already tells teammates to install the current LTS, which is 24.
-- Add a root `.nvmrc` (`24`) and an `engines` entry, and run both server suites on 24.
+**No Node change.** The project needs Node 22.13 or newer (Vite needs 22.12, and MSW's
+command-line helper 22.13), so neither this machine (22.14) nor the teammates have to update
+or switch Node versions. The newest jsdom and React Router need Node 22.22, so E3 uses the
+latest versions that run on 22.13: React Router 7, Vitest 4, jsdom 28, and MSW 2.
 
-**Routing: React Router 8, declared in `App.tsx` like gftd-frontend**
+**Routing: React Router 7, declared in `App.tsx` like gftd-frontend**
 (`<BrowserRouter><Routes>`).
 
 | Path | Page | Who |
@@ -201,9 +201,10 @@ need that isn't on the server. Server data lives only in the RTK Query cache.
   `<button>`s, and dialogs have titles.
 - **Mobile:** the shell stacks on small screens, following `07-workspace-mobile`.
 
-**Testing: Vitest, Testing Library, and MSW** (open question: your preference is Jest).
-- **Why Vitest:** it runs the same `describe`/`it`/`expect` tests and reads Vite's config
-  directly. Jest would need workarounds for `import.meta.env`, ES modules, and CSS imports.
+**Testing: Vitest, Testing Library, and MSW.**
+- **Why Vitest, not Jest like the server:** it runs the same `describe`/`it`/`expect` tests
+  and reads Vite's config directly. Jest would need workarounds for `import.meta.env`, ES
+  modules, and CSS imports.
 - **Commands:** `npm test -w client` runs the client tests, and the root `npm test` runs the
   server's unit tests and the client's tests.
 - **No real services:** MSW answers `/api/*` with the shapes in the API reference, and the
@@ -221,7 +222,7 @@ In build order:
 
 | Ticket | Deliverable |
 | --- | --- |
-| **UI.1** | Node 24, tooling, folders, routes, and test setup |
+| **UI.1** | Node version, tooling, folders, routes, and test setup |
 | **UI.2** | The store and an RTK Query hook for every endpoint |
 | **UI.3** | Design tokens, shared components, and the app shell |
 | **UI.4** | Create account, log in, log out, `ProtectedRoute`, and first-login setup |
@@ -229,16 +230,19 @@ In build order:
 
 ### UI.1 Tooling and structure
 
-- [ ] Node 24 LTS: `.nvmrc`, `engines`, and the README; both server suites pass on 24.
-- [ ] Add `react-router` 8, `@supabase/supabase-js` 2, `lucide-react`, and
-      `@fontsource-variable/inter`. Dev dependencies: the test tools (see "Testing"), with
-      `@testing-library/react`, `@testing-library/user-event`, and `msw`.
-- [ ] The folders above, oxlint's `no-console`, and `.prettierrc`.
-- [ ] `client/.env.example` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, a
+- [x] No Node change: versions that run on Node 22.13+, and both server suites still pass on
+      this machine's 22.14.
+- [x] Add `react-router` 7, `@supabase/supabase-js` 2, `lucide-react`, and
+      `@fontsource-variable/inter`. Dev dependencies: `vitest` 4, `jsdom` 28,
+      `@testing-library/react` and `/dom`, `@testing-library/user-event`,
+      `@testing-library/jest-dom`, and `msw` 2.
+- [x] The folders above, oxlint's `no-console`, and `.prettierrc`. A folder is created with
+      its first file; git doesn't keep empty ones.
+- [x] `client/.env.example` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, a
       startup check that names any missing variable, and a README setup step.
-- [ ] `App.tsx` with the routes, the `ErrorBoundary`, and empty pages. The setup-check
+- [x] `App.tsx` with the routes, the `ErrorBoundary`, and empty pages. The setup-check
       screen is removed (`GET /api/health` stays).
-- [ ] The test setup, the MSW server, and a render helper with the store and router;
+- [x] The test setup, the MSW server, and a render helper with the store and router;
       `npm test -w client`, with the root `npm test` running both apps.
 
 ### UI.2 The store and RTK Query
@@ -278,7 +282,7 @@ In build order:
   - the landing page sends signed-in users to their redirect or `/workspace`.
 - [ ] First-login setup (`useProfileSetup`).
 - [ ] Log out.
-- [ ] The Supabase settings from E2's API.8 are in place (email confirmation off, passwords
+- [x] The Supabase settings from E2's API.8 are in place (email confirmation off, passwords
       of 8+ characters).
 - [ ] Tests:
   - both forms' checks and error messages;
@@ -318,8 +322,8 @@ The November 3 demo needs E3, E4, E5, and E6's comparison dialog.
   and slices for client state only.
 - **Accounts:** supabase-js, with tokens never in Redux, and the cache reset whenever the
   user changes.
-- **Routing:** React Router 8, declared in `App.tsx` with `ProtectedRoute`.
+- **Routing:** React Router 7, declared in `App.tsx` with `ProtectedRoute`.
 - **UI:** Tailwind and native elements, no component library, no form library; Inter and
   Lucide icons.
-- **Tests:** Vitest, Testing Library, and MSW, pending the Jest question.
-- **Node:** 24 LTS.
+- **Tests:** Vitest, Testing Library, and MSW, kept in `client/tests/`.
+- **Node:** no change; the project needs Node 22.13 or newer.
