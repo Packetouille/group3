@@ -17,5 +17,6 @@ export default defineConfig({
     unstubGlobals: true,
     unstubEnvs: true,
     restoreMocks: true,
+    mockReset: true,
   },
 });

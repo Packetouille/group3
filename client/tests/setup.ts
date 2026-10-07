@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, expect } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, vi } from "vitest";
 import { server } from "./server";
+
+vi.mock("../src/lib/supabase", () => import("./supabase"));
 
 // A request no test answered never reaches a real server, and fails the test that made it,
 // even if the code under test swallows the error.
