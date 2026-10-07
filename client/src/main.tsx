@@ -1,14 +1,23 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
+import { BrowserRouter } from "react-router";
 import App from "./App";
-import { store } from "./store/store";
+import { MissingSettings } from "./components/layout/MissingSettings";
+import { missingEnv } from "./lib/env";
+import { store } from "./store";
 import "./index.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Provider store={store}>
-      <App />
-    </Provider>
+    {missingEnv.length ? (
+      <MissingSettings />
+    ) : (
+      <Provider store={store}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </Provider>
+    )}
   </StrictMode>
 );
