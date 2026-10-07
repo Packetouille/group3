@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "concurrently --names server,client --prefix-colors blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build --workspaces",
-    "test": "npm test -w server",
+    "test": "npm test -w server && npm test -w client",
     "lint": "npm run lint -w client"
   },
   "devDependencies": {
