@@ -1,6 +1,6 @@
 # E3: Client foundation
 
-**Status:** proposed.\
+**Status:** in progress: UI.1 and UI.2 are done.\
 **Product:** ResumeIQ, the name in the approved designs, with the logo mark in
 `docs/approved_designs/assets/resumeiq-mark.svg`.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
@@ -63,7 +63,7 @@ store/thunks/authThunks.ts
 | Component | `src/components/{ui,layout,auth,features/<Area>}/PascalCase.tsx` | `ui/` is shared building blocks; `features/<Area>/` belongs to one area; props as an interface above the component |
 | Hook | `src/hooks/useX.ts` | Only when it bundles real logic (for example, first-login setup); otherwise components call the generated hooks directly |
 | Validation | `src/utils/<area>Validation.ts` | Plain functions returning error messages; no form library |
-| Settings and clients | `src/lib/` | `env.ts` checks `client/.env`; `supabase.ts` (UI.4) creates the Supabase client |
+| Settings and clients | `src/lib/` | `env.ts` checks `client/.env`; `supabase.ts` (UI.2) creates the Supabase client |
 | Test | `client/tests/unit/` and `client/tests/integration/` | Unit tests for helpers, slices, and the base query; integration tests render pages with the store, router, and a mocked API |
 
 **Using the hooks** (from gftd-frontend's reviews):
@@ -116,7 +116,8 @@ only verifies them.
 - **Client and keys:** `src/lib/supabase.ts` creates the client from `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_PUBLISHABLE_KEY` in `client/.env`, and the repo gets a
   `client/.env.example`. The publishable key is meant for browsers, and E1 already revoked
-  table access for browser roles.
+  table access for browser roles. `main.tsx` loads the app only when both settings exist,
+  because the client can't be created without them.
 - **Sessions:** supabase-js keeps the session in `localStorage` and refreshes the access
   token before it expires. Tokens never go into Redux.
 - **Auth state:** `authSlice` holds `{ status: "loading" | "signedOut" | "signedIn", userId,
@@ -124,7 +125,9 @@ only verifies them.
 - **Session changes:** one `onAuthStateChange` listener in `main.tsx` dispatches the
   `sessionChanged` thunk. When the user ID changes (a login, a logout, or another account),
   the thunk first calls `baseApi.util.resetApiState()` so no data crosses accounts
-  (gftd-frontend #187), then updates the slice.
+  (gftd-frontend #187), then updates the slice. The listener's callback only dispatches: it
+  never awaits a `supabase.auth` call, which supabase-js warns can deadlock (every request's
+  `getSession()` waits on the same lock).
 - **Before the session is known:** while the status is `loading`, `ProtectedRoute` shows a
   spinner instead of rendering, so no query fires early. That was gftd's `preloadedState`
   pitfall.
@@ -147,7 +150,8 @@ only verifies them.
   1. `fetchBaseQuery({ baseUrl: "/api" })`, with `prepareHeaders` awaiting
      `supabase.auth.getSession()` and setting `Authorization: Bearer <token>`.
   2. On a 401, one `supabase.auth.refreshSession()`. It retries the request if that returns
-     a session; otherwise, or on a second 401, it calls `signOut()`.
+     a session; otherwise, or on a second 401, it calls `signOut({ scope: "local" })`, which
+     clears only this browser's session.
   3. A 503 never signs anyone out; it means Supabase's keys or OpenAI are unavailable (E2).
 - **Errors:** `apiErrorMessage` gives the server's `message` (always safe to show), its
   `details` for field errors, and `requestId`. Network failures and timeouts get plain
@@ -158,11 +162,12 @@ only verifies them.
   - The server's types depend on Sequelize and server-only modules that don't compile in
     the client.
   - A change to the API updates the reference and the feature file in the same PR.
-- **Cache tags:** by tag only, like gftd-frontend; no manual cache updates.
+- **Cache tags:** by tag only, like gftd-frontend; no manual cache updates. Refreshes start
+  right away (`invalidationBehavior: "immediately"`), so a slow AI call doesn't hold them back.
 
   | Feature | Tags | Provides | Invalidates |
   | --- | --- | --- | --- |
-  | `profileApi` | `Profile` | `getMe` | `setUpProfile` (also `Resume`), `updateProfile` |
+  | `profileApi` | `Profile` | `getMe` | `setUpProfile` (also `Resume`, `Review`, `Jobs`, which return 404 before setup), `updateProfile` |
   | `resumeApi` | `Resume` | `getResume` | `saveResume` (`Resume`, `Jobs`, `Job`: comparisons may be out of date) |
   | `notesApi` | `Review` | `getReview` | `createNote`, `generateSuggestions`, `answerQuestion`, `skipQuestion` |
   | `suggestionsApi` | | | `acceptSuggestion` (`Review`, `Resume`, `Jobs`, `Job`), `dismissSuggestion` (`Review`) |
@@ -247,14 +252,16 @@ In build order:
 
 ### UI.2 The store and RTK Query
 
-- [ ] `store/index.ts`, `store/hooks.ts`, and `baseApi` with the shared helpers.
-- [ ] The base query: the auth header, a 401 refreshed and retried once then signed out, no
-      sign-out on 503, and the timeouts.
-- [ ] Unit tests for `unwrap`, `apiErrorMessage`, and each base query rule.
-- [ ] The five feature files: their types, endpoints, and hooks for all 17 endpoints, and
+- [x] `store/index.ts`, `store/hooks.ts`, and `baseApi` with the shared helpers.
+- [x] The base query: the auth header, a 401 refreshed and retried once then signed out, no
+      sign-out on 503, and the timeouts. It needs the Supabase client, so that comes with
+      this ticket.
+- [x] Unit tests for `apiErrorMessage` and each base query rule. `unwrap` runs in every
+      endpoint test.
+- [x] The five feature files: their types, endpoints, and hooks for all 17 endpoints, and
       the tags above.
-- [ ] Integration tests that a mutation refreshes the right queries (for example, accepting
-      a suggestion refreshes the review and the resume).
+- [x] Integration tests that each mutation refreshes the right queries and no others (for
+      example, accepting a suggestion refreshes the review, the resume, and the jobs).
 
 ### UI.3 Design tokens, components, and app shell
 
@@ -269,7 +276,7 @@ In build order:
 
 ### UI.4 Accounts and sessions
 
-- [ ] The Supabase client, `authSlice`, the `sessionChanged` thunk, and the listener.
+- [ ] `authSlice`, the `sessionChanged` thunk, and the listener.
 - [ ] `LandingPage` from `01-landing-desktop`, with a working create-account and log-in
       card:
   - checks in `src/utils/authValidation.ts`: name required, a valid email, 8+ character
