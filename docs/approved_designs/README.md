@@ -1,8 +1,13 @@
-# Approved designs
+# ResumeIQ — Approved designs
 
-Design screenshots for the student workspace. The screenshots use "Launchfolio" as
-a working name; the final product name hasn't been chosen. Names, job listings,
-timestamps, and match results shown in the screenshots are fictional sample content.
+Design screenshots for ResumeIQ, the resume analyzer and job tracker. Profile names,
+job listings, timestamps, and match results shown in the screenshots are fictional
+sample content.
+
+The wordmark is **ResumeIQ**, without a trailing period. The
+[logo mark](assets/resumeiq-mark.svg) is a custom geometric R with a circular bowl
+and a diagonal leg that echoes a Q. The SVG uses `currentColor` for violet,
+monochrome, and reversed applications.
 
 These screens guide the completed MVP due **December 1, 2026**. The **November 3**
 class demo uses a smaller working subset.
