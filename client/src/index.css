@@ -1,1 +1,35 @@
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
+
+/* Colors from docs/approved_designs. good, warn, and bad mark demonstrated, unverified, and missing. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #5045cf;
+  --color-brand-dark: #4338b8;
+  --color-brand-soft: #f0eefe;
+
+  --color-ink: #232639;
+  --color-muted: #687084;
+  --color-line: #dcdfe9;
+  --color-line-soft: #eceef3;
+  --color-canvas: #f6f7fb;
+
+  --color-good: #207356;
+  --color-good-soft: #eaf5ee;
+  --color-warn: #95611b;
+  --color-warn-soft: #fff5e2;
+  --color-bad: #ae4b50;
+  --color-bad-soft: #fff0ef;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
