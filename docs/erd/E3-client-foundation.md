@@ -1,6 +1,6 @@
 # E3: Client foundation
 
-**Status:** in progress: UI.1 to UI.3 are done.\
+**Status:** in progress: UI.1 to UI.4 are done.\
 **Product:** ResumeIQ, the name in the approved designs, with the logo mark in
 `docs/approved_designs/assets/resumeiq-mark.svg`.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
@@ -61,7 +61,7 @@ store/thunks/authThunks.ts
 | Slice | `src/store/slices/<name>Slice.ts` | Client-only state, typed with `<Name>State`; a `reset<Name>` reducer; no copies of server data; state stays serializable (ISO strings, not `Date`s) |
 | Page | `src/pages/<Name>Page.tsx` | One per route |
 | Component | `src/components/{ui,layout,auth,features/<Area>}/PascalCase.tsx` | `ui/` is shared building blocks; `features/<Area>/` belongs to one area; props as an interface above the component |
-| Hook | `src/hooks/useX.ts` | Only when it bundles real logic (for example, first-login setup); otherwise components call the generated hooks directly |
+| Hook | `src/hooks/useX.ts` | The logic behind a component (state, effects, requests, timers, focus, browser APIs), so components stay mostly markup: `useAuthForm`, `useProfileSetup`, `usePopoverUnder`, `useAutoDismiss`. Components call RTK Query's generated hooks directly |
 | Validation | `src/utils/<area>Validation.ts` | Plain functions returning error messages; no form library |
 | Settings and clients | `src/lib/` | `env.ts` checks `client/.env`; `supabase.ts` (UI.2) creates the Supabase client |
 | Test | `client/tests/unit/` and `client/tests/integration/` | Unit tests for helpers, slices, and the base query; integration tests render pages with the store, router, and a mocked API |
@@ -121,7 +121,8 @@ only verifies them.
 - **Sessions:** supabase-js keeps the session in `localStorage` and refreshes the access
   token before it expires. Tokens never go into Redux.
 - **Auth state:** `authSlice` holds `{ status: "loading" | "signedOut" | "signedIn", userId,
-  email }` and `resetAuth`.
+  email, fullName }`, set by `signedIn` and `signedOut` (which is also its reset). `fullName`
+  is the sign-up's name, for first-login setup.
 - **Session changes:** one `onAuthStateChange` listener in `main.tsx` dispatches the
   `sessionChanged` thunk. When the user ID changes (a login, a logout, or another account),
   the thunk first calls `baseApi.util.resetApiState()` so no data crosses accounts
@@ -284,23 +285,36 @@ In build order:
 
 ### UI.4 Accounts and sessions
 
-- [ ] `authSlice`, the `sessionChanged` thunk, and the listener.
-- [ ] `LandingPage` from `01-landing-desktop`, with a working create-account and log-in
-      card:
-  - checks in `src/utils/authValidation.ts`: name required, a valid email, 8+ character
-    password;
-  - Supabase's errors shown on the card;
-  - a busy state while sending.
-- [ ] The routes' guards:
+- [x] `authSlice`, the `sessionChanged` thunk, and the listener. A new user also clears the
+      toasts.
+- [x] `LandingPage` from `01-landing-desktop` and `06-landing-mobile`, with a working
+      create-account and log-in card:
+  - checks in `src/utils/authValidation.ts`: name required (100 characters at most, the
+    profile's limit), a valid email, a password of 8 characters to 72 bytes (Supabase's
+    limits); the first problem gets focus;
+  - Supabase's errors shown on the card in plain words, with focus moved to them;
+  - a busy state while sending, and a show-password button;
+  - the header's "Log in" switches the card to logging in, and a visitor sent from a
+    signed-in page starts on it;
+  - if the project ever required email confirmation, sign-up says to check the email
+    instead of waiting silently;
+  - wording: "Free for students" became "Free. No credit card needed.", and the Terms and
+    Privacy links are left out until those pages exist.
+- [x] The routes' guards:
   - `ProtectedRoute` shows a spinner while the session loads and sends signed-out users to
-    `/?redirect=…`;
-  - the landing page sends signed-in users to their redirect or `/workspace`.
-- [ ] First-login setup (`useProfileSetup`).
-- [ ] Log out goes through the listener, which clears the account's data. The button itself
+    `/?redirect=…`, keeping the query string;
+  - the landing page sends signed-in users to their redirect or `/workspace`. The redirect
+    is read the way the browser will (`new URL`), so it must stay on this site and not
+    become `//…` (`//site`, `/\site`, a tab or newline, and `/.//site` all go to
+    `/workspace`), and `/` itself goes to `/workspace`.
+- [x] First-login setup (`useProfileSetup`), with a Retry state, run afresh for each account.
+      The shell renders only once the profile exists, and a later failed refresh keeps the
+      page instead of replacing it with an error.
+- [x] Log out goes through the listener, which clears the account's data. The button itself
       is in UI.3's user menu.
 - [x] The Supabase settings from E2's API.8 are in place (email confirmation off, passwords
       of 8+ characters).
-- [ ] Tests:
+- [x] Tests:
   - both forms' checks and error messages;
   - the redirects, including that an outside `redirect` is ignored;
   - first-login setup;
