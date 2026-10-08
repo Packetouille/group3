@@ -1,7 +1,3 @@
 export function WorkspacePage() {
-  return (
-    <main className="p-6">
-      <h1 className="text-2xl font-semibold text-slate-900">Workspace</h1>
-    </main>
-  );
+  return <h1 className="text-3xl font-semibold tracking-tight text-ink">Workspace</h1>;
 }
