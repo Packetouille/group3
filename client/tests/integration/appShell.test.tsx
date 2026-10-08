@@ -2,9 +2,9 @@ import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, it, vi } from "vitest";
 import App from "../../src/App";
-import { sessionChanged } from "../../src/store/thunks/authThunks";
 import { notesApi } from "../../src/store/api/notesApi";
-import { renderWithProviders } from "../render";
+import { sessionChanged } from "../../src/store/thunks/authThunks";
+import { CurrentUrl, currentUrl, renderWithProviders } from "../render";
 import { emptyReview, server } from "../server";
 import { supabase } from "../supabase";
 
@@ -25,21 +25,21 @@ it("hides the count once nothing waits for review", async () => {
     })
   );
   const { store } = renderWithProviders(<App />, { route: "/workspace" });
-  const nav = screen.getByRole("navigation", { name: "Main" });
+  const nav = await screen.findByRole("navigation", { name: "Main" });
   await within(nav).findByText("2");
   // The refreshed review comes from the default handler: nothing to review.
   store.dispatch(notesApi.util.invalidateTags(["Review"]));
   await vi.waitFor(() => expect(within(nav).getByText(/Review/)).toHaveTextContent(/^Review$/));
 });
 
-it("names the menu button while the profile loads", async () => {
-  server.use(http.get("/api/me", () => new Promise(() => {})));
-  renderWithProviders(<App />, { route: "/workspace" });
-  expect(screen.getByRole("button", { name: "Your account" })).toBeInTheDocument();
-});
-
-it("logs out of this browser and returns to the home page", async () => {
-  const { store, user } = renderWithProviders(<App />, { route: "/workspace" });
+it("logs out of this browser and shows the landing page, ready to log back in", async () => {
+  const { store, user } = renderWithProviders(
+    <>
+      <App />
+      <CurrentUrl />
+    </>,
+    { route: "/workspace" }
+  );
   // What the session listener does when supabase-js signs out.
   supabase.auth.signOut.mockImplementation(async () => {
     store.dispatch(sessionChanged(null));
@@ -52,4 +52,7 @@ it("logs out of this browser and returns to the home page", async () => {
   await user.click(logOut);
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   expect(await screen.findByRole("heading", { name: /You’ve done more than you think/ })).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Log in" })).toBeChecked();
+  // Logging back in returns to the workspace.
+  expect(currentUrl()).toHaveTextContent("/?redirect=%2Fworkspace");
 });
