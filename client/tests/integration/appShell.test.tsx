@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, it, vi } from "vitest";
 import App from "../../src/App";
+import { sessionChanged } from "../../src/store/thunks/authThunks";
 import { notesApi } from "../../src/store/api/notesApi";
 import { renderWithProviders } from "../render";
 import { emptyReview, server } from "../server";
@@ -38,12 +39,17 @@ it("names the menu button while the profile loads", async () => {
 });
 
 it("logs out of this browser and returns to the home page", async () => {
-  const { user } = renderWithProviders(<App />, { route: "/workspace" });
+  const { store, user } = renderWithProviders(<App />, { route: "/workspace" });
+  // What the session listener does when supabase-js signs out.
+  supabase.auth.signOut.mockImplementation(async () => {
+    store.dispatch(sessionChanged(null));
+    return { error: null };
+  });
   // jsdom can't open a native popover, so this checks the wiring and then uses the closed menu.
   const logOut = await screen.findByRole("button", { name: "Log out", hidden: true });
   const menu = logOut.closest("[popover]")!;
   expect(await screen.findByRole("button", { name: "John Doe" })).toHaveAttribute("popovertarget", menu.id);
   await user.click(logOut);
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
-  expect(await screen.findByRole("heading", { name: "You've done more than you think." })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /You’ve done more than you think/ })).toBeInTheDocument();
 });

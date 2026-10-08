@@ -1,19 +1,44 @@
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import { StrictMode, type ReactElement } from "react";
 import { Provider } from "react-redux";
-import { MemoryRouter } from "react-router";
+import { screen } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import { makeStore } from "../src/store";
+import { sessionChanged } from "../src/store/thunks/authThunks";
+import { johnSession } from "./server";
 
-/** Renders with a fresh store and a router at `route`, and returns a user to click and type with. */
-export function renderWithProviders(ui: ReactElement, { route = "/", store = makeStore() } = {}) {
+interface RenderOptions {
+  route?: string;
+  // null is signed out; "loading" is before supabase-js has reported the saved session.
+  session?: Parameters<typeof sessionChanged>[0] | "loading";
+  store?: ReturnType<typeof makeStore>;
+}
+
+/** Renders like main.tsx, with a fresh store (signed in as John by default) and a router at `route`. */
+export function renderWithProviders(
+  ui: ReactElement,
+  { route = "/", session = johnSession, store = makeStore() }: RenderOptions = {}
+) {
+  // What the session listener in main.tsx would do.
+  if (session !== "loading") store.dispatch(sessionChanged(session));
   return {
     store,
     user: userEvent.setup(),
     ...render(
-      <Provider store={store}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
-      </Provider>
+      <StrictMode>
+        <Provider store={store}>
+          <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        </Provider>
+      </StrictMode>
     ),
   };
 }
+
+// Render next to the app to see where it navigated.
+export function CurrentUrl() {
+  const { pathname, search } = useLocation();
+  return <output aria-label="Current URL">{pathname + search}</output>;
+}
+
+export const currentUrl = () => screen.getByRole("status", { name: "Current URL" });
