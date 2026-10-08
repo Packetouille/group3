@@ -1,4 +1,6 @@
 import { Component, type ReactNode } from "react";
+import { Button } from "../ui/Button";
+import { Logo } from "../ui/Logo";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -15,18 +17,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { failed: boole
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="text-2xl font-semibold text-slate-900">Something went wrong</h1>
-        <p className="text-slate-600">Reload the page to try again.</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white"
-        >
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+        <Logo className="mb-6" />
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">Something went wrong</h1>
+        <p className="text-muted">Reload the page to try again.</p>
+        <Button onClick={() => window.location.reload()} className="mt-2">
           Reload
-        </button>
+        </Button>
         {/* A full page load, so it recovers even when this page crashes every time. */}
-        <a href="/" className="font-medium text-violet-700 underline">
+        <a href="/" className="font-semibold text-brand hover:underline">
           Go to the home page
         </a>
       </main>

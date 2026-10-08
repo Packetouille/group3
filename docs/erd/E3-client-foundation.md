@@ -1,6 +1,6 @@
 # E3: Client foundation
 
-**Status:** in progress: UI.1 and UI.2 are done.\
+**Status:** in progress: UI.1 to UI.3 are done.\
 **Product:** ResumeIQ, the name in the approved designs, with the logo mark in
 `docs/approved_designs/assets/resumeiq-mark.svg`.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
@@ -187,21 +187,28 @@ need that isn't on the server. Server data lives only in the RTK Query cache.
 
 **UI: Tailwind and native HTML elements, no component library.**
 - **Design tokens:** set with `@theme` in `src/index.css`: the designs' violet, slate
-  neutrals, green, amber, and red for demonstrated, unverified, and missing, plus the corner
-  radius and the font.
+  neutrals, green, amber, and red for demonstrated, unverified, and missing (`good`, `warn`,
+  `bad`), sampled from the screenshots, plus the font. Corners use Tailwind's own radius
+  scale.
 - **Font and icons:** Inter from `@fontsource-variable/inter`, so the font is served
   locally with no request to Google. Icons from `lucide-react`, which matches the designs'
   line icons. The ResumeIQ mark is an inline SVG that uses `currentColor`.
-- **Components** in `components/ui/`, only what the designs use:
-  - buttons: Button and IconButton;
-  - form fields: TextField, TextArea, and Select, each with a label, hint, and error;
-  - SegmentedControl (the create-account and log-in tabs, the note categories);
-  - Badge and Panel;
-  - Dialog, using the native `<dialog>` with `showModal()`, so focus stays inside, Esc
-    closes it, and the page behind is blocked;
-  - Menu for the user menu;
-  - Toast, from the toast slice plus an `aria-live` region;
-  - status pieces: Spinner, Skeleton, EmptyState, and ErrorState.
+- **Components** in `components/ui/`, only what the designs use, each built by the first
+  ticket that uses it:
+  - in UI.3, for UI.3 to UI.5:
+    - buttons: Button and IconButton;
+    - TextField, with a label, and a hint or an error linked to the input;
+    - SegmentedControl, native radio buttons (the create-account and log-in tabs);
+    - Badge and Panel, and the Logo;
+    - Toast, from the toast slice plus an `aria-live` region;
+    - status pieces: Spinner, Skeleton, EmptyState, and ErrorState;
+  - in the later epics:
+    - TextArea (E4 and E5) and Select (E6), like TextField;
+    - Dialog (E5's review, E6's comparison), using the native `<dialog>` with
+      `showModal()`, so focus stays inside, Esc closes it, and the page behind is blocked.
+      jsdom has no `showModal()`, so Esc and focus are checked in a real browser.
+- **The user menu** is a native popover (`popover` and `popovertarget`), so Esc and a click
+  outside close it without code. jsdom can't open one, so tests check the wiring.
 - **Accessibility basics:** every field has a label, focus rings are visible, actions are
   `<button>`s, and dialogs have titles.
 - **Mobile:** the shell stacks on small screens, following `07-workspace-mobile`.
@@ -265,14 +272,15 @@ In build order:
 
 ### UI.3 Design tokens, components, and app shell
 
-- [ ] The `@theme` tokens, Inter, and base styles.
-- [ ] The components listed under "UI". Tests for the Dialog (Esc, focus), field errors
-      linked to their inputs, and toasts.
-- [ ] The app shell:
+- [x] The `@theme` tokens, Inter, base styles with visible focus rings, and the favicon.
+- [x] The UI.3 components listed under "UI". Tests for field errors linked to their inputs
+      and for toasts.
+- [x] The app shell, with tests:
   - a header with the ResumeIQ mark and wordmark, Workspace, the Review count from
-    `GET /api/review`, and a user menu with the name and Log out;
-  - stacked on small screens.
-- [ ] The `NotFoundPage` and the error boundary's page.
+    `GET /api/review` (shown as text until E5 opens the review dialog from it), and a user
+    menu with the name and Log out (this browser only);
+  - on small screens, the logo and the user menu only, as in `07-workspace-mobile`.
+- [x] The `NotFoundPage` and the error boundary's page.
 
 ### UI.4 Accounts and sessions
 
@@ -288,7 +296,8 @@ In build order:
     `/?redirect=…`;
   - the landing page sends signed-in users to their redirect or `/workspace`.
 - [ ] First-login setup (`useProfileSetup`).
-- [ ] Log out.
+- [ ] Log out goes through the listener, which clears the account's data. The button itself
+      is in UI.3's user menu.
 - [x] The Supabase settings from E2's API.8 are in place (email confirmation off, passwords
       of 8+ characters).
 - [ ] Tests:
@@ -315,9 +324,9 @@ In build order:
 
 | Epic | Delivers | November 3 demo step |
 | --- | --- | --- |
-| **E4 Resume** | The resume editor (sections, items, bullets) with autosave and the reload flow for an out-of-date save; the "Looking for" preferences | 1–2: open a saved resume, edit, save, refresh |
-| **E5 Updates and review** | The note composer, generating suggestions, the review dialog (accept, edit, dismiss), follow-up questions | 3–4: add a note, review, accept or edit |
-| **E6 Jobs** | The openings panel with filters and search, and the comparison dialog | 5: compare with a prepared job (the seeded jobs are fine) |
+| **E4 Resume** | The resume editor (sections, items, bullets) with autosave and the reload flow for an out-of-date save; the "Looking for" preferences; TextArea | 1–2: open a saved resume, edit, save, refresh |
+| **E5 Updates and review** | The note composer, generating suggestions, the review dialog (accept, edit, dismiss), follow-up questions; Dialog | 3–4: add a note, review, accept or edit |
+| **E6 Jobs** | The openings panel with filters and search, and the comparison dialog; Select | 5: compare with a prepared job (the seeded jobs are fine) |
 | **E7 Export and polish** | Classic and Modern print templates, the mobile layout, and the demo rehearsal | December 1 |
 
 The November 3 demo needs E3, E4, E5, and E6's comparison dialog.

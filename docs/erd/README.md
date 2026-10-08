@@ -8,7 +8,7 @@ also include an entity relationship diagram.
 | --- | --- | --- |
 | [E1 — Database and models](E1-database-foundation.md) | Done | merged to `main` |
 | [E2 — Routes, controllers, and OpenAI](E2-routes-and-controllers.md) | Done | merged to `main` |
-| [E3 — Client foundation](E3-client-foundation.md) | In progress | UI.1 merged to `main`; UI.2 on `ui-2-api-layer` |
+| [E3 — Client foundation](E3-client-foundation.md) | In progress | UI.1 and UI.2 merged to `main`; UI.3 on `ui-3-shell` |
 
 The project targets a short demo on **November 3, 2026** and the completed MVP on
 **December 1, 2026**. E1 covers the database and models, E2 the API, and E3 the client's foundation;
