@@ -22,9 +22,13 @@ describe("validateSignUp", () => {
 
   it("keeps the password within Supabase's 72 bytes", () => {
     expect(validateSignUp({ ...valid, password: "a".repeat(72) }).password).toBeUndefined();
-    expect(validateSignUp({ ...valid, password: "a".repeat(73) }).password).toBe("Use 72 characters or fewer.");
+    expect(validateSignUp({ ...valid, password: "a".repeat(73) }).password).toBe(
+      "Use a shorter password: 72 characters at most, fewer with accents or emoji."
+    );
     // 37 characters, 74 bytes.
-    expect(validateSignUp({ ...valid, password: "é".repeat(37) }).password).toBe("Use 72 characters or fewer.");
+    expect(validateSignUp({ ...valid, password: "é".repeat(37) }).password).toBe(
+      "Use a shorter password: 72 characters at most, fewer with accents or emoji."
+    );
   });
 
   it("keeps the name within a profile's 100 characters, not counting outer spaces", () => {

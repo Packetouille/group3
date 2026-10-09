@@ -302,7 +302,7 @@ In build order:
     Privacy links are left out until those pages exist.
 - [x] The routes' guards:
   - `ProtectedRoute` shows a spinner while the session loads and sends signed-out users to
-    `/?redirect=…`, keeping the query string;
+    `/?redirect=…`, keeping the query string and `#` part;
   - the landing page sends signed-in users to their redirect or `/workspace`. The redirect
     is read the way the browser will (`new URL`), so it must stay on this site and not
     become `//…` (`//site`, `/\site`, a tab or newline, and `/.//site` all go to

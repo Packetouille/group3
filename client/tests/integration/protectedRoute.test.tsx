@@ -57,14 +57,14 @@ it("shows a spinner on the landing page until the session is known, then moves a
 });
 
 it("sends a signed-out visitor to log in, then back to the page they asked for", async () => {
-  const { store } = renderWithProviders(app, { route: "/workspace?tab=jobs", session: null });
-  expect(currentUrl()).toHaveTextContent("/?redirect=%2Fworkspace%3Ftab%3Djobs");
+  const { store } = renderWithProviders(app, { route: "/workspace?tab=jobs#notes", session: null });
+  expect(currentUrl()).toHaveTextContent("/?redirect=%2Fworkspace%3Ftab%3Djobs%23notes");
   // They have an account already.
   expect(screen.getByRole("radio", { name: "Log in" })).toBeChecked();
 
   act(() => store.dispatch(sessionChanged(johnSession)));
   expect(await screen.findByRole("heading", { name: "Workspace" })).toBeInTheDocument();
-  expect(currentUrl()).toHaveTextContent(/^\/workspace\?tab=jobs$/);
+  expect(currentUrl()).toHaveTextContent(/^\/workspace\?tab=jobs#notes$/);
 });
 
 it.each(["//evil.example", "https://evil.example", "/\\evil.example", "/\t/evil.example", "/.//evil.example"])(

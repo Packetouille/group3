@@ -29,6 +29,12 @@ export function useAuthForm(mode: AuthMode) {
     setFailure(undefined);
   }
 
+  // The tab on screen, so an answer for a tab the user has since left is dropped.
+  const shownModeRef = useRef(mode);
+  useEffect(() => {
+    shownModeRef.current = mode;
+  }, [mode]);
+
   // The button was disabled while sending, so focus moves to what went wrong.
   useEffect(() => {
     if (failure) failureRef.current?.focus();
@@ -53,6 +59,9 @@ export function useAuthForm(mode: AuthMode) {
       return;
     }
 
+    const report = (message: string) => {
+      if (shownModeRef.current === mode) setFailure(message);
+    };
     setBusy(true);
     // Password managers save what's sent from a password field.
     setShowPassword(false);
@@ -66,11 +75,11 @@ export function useAuthForm(mode: AuthMode) {
           })
         : await supabase.auth.signInWithPassword({ email, password: form.password });
       // On success, the session listener signs the user in and the landing page moves on.
-      if (error) setFailure(authErrorMessage(error));
+      if (error) report(authErrorMessage(error));
       // Only when the Supabase project requires email confirmation (it's off in development).
-      else if (!data.session) setFailure("Check your email to confirm your account, then log in.");
+      else if (!data.session) report("Check your email to confirm your account, then log in.");
     } catch (error) {
-      setFailure(authErrorMessage(error));
+      report(authErrorMessage(error));
     } finally {
       setBusy(false);
     }

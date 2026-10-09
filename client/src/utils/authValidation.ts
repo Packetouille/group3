@@ -24,7 +24,7 @@ export function validateSignUp({ fullName, email, password }: AuthForm): AuthErr
       password.length < 8
         ? "Use at least 8 characters."
         : new TextEncoder().encode(password).length > 72
-          ? "Use 72 characters or fewer."
+          ? "Use a shorter password: 72 characters at most, fewer with accents or emoji."
           : undefined,
   };
 }

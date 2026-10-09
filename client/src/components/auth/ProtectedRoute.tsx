@@ -11,7 +11,7 @@ export function ProtectedRoute() {
   const location = useLocation();
   if (status === "loading") return <FullPage />;
   if (status === "signedOut") {
-    const redirect = new URLSearchParams({ redirect: location.pathname + location.search });
+    const redirect = new URLSearchParams({ redirect: location.pathname + location.search + location.hash });
     return <Navigate to={`/?${redirect}`} replace />;
   }
   // A fresh setup for each account.

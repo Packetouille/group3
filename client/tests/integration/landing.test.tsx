@@ -77,6 +77,31 @@ it.each([
   expect(await screen.findByRole("alert")).toHaveTextContent(message);
 });
 
+it("drops an answer that arrives after switching tabs", async () => {
+  let answer = () => {};
+  supabase.auth.signInWithPassword.mockImplementation(
+    () =>
+      new Promise(
+        (resolve) =>
+          (answer = () =>
+            resolve({
+              data: { session: null },
+              error: { code: "invalid_credentials", message: "Invalid login credentials" },
+            }))
+      )
+  );
+  const { user } = renderLanding();
+  await user.click(screen.getByRole("radio", { name: "Log in" }));
+  await user.type(screen.getByLabelText("Email address"), "john.doe@example.com");
+  await user.type(screen.getByLabelText("Password"), "not-his-password");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+
+  await user.click(screen.getByRole("radio", { name: "Create account" }));
+  await act(async () => answer());
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(createAccount()).toBeEnabled();
+});
+
 it("starts the other tab without the last one's messages, keeping what was typed", async () => {
   const { user } = renderLanding();
   await user.type(screen.getByLabelText("Email address"), "jane");

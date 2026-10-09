@@ -37,8 +37,8 @@ export function renderWithProviders(
 
 // Render next to the app to see where it navigated.
 export function CurrentUrl() {
-  const { pathname, search } = useLocation();
-  return <output aria-label="Current URL">{pathname + search}</output>;
+  const { pathname, search, hash } = useLocation();
+  return <output aria-label="Current URL">{pathname + search + hash}</output>;
 }
 
 export const currentUrl = () => screen.getByRole("status", { name: "Current URL" });
