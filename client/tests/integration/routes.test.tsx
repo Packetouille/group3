@@ -12,7 +12,7 @@ it("shows the landing page at /", () => {
 
 it("shows the workspace at /workspace", async () => {
   renderWithProviders(<App />, { route: "/workspace" });
-  expect(await screen.findByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /Let’s build your next chapter/ })).toBeInTheDocument();
 });
 
 it("shows a not-found page for an unknown path, with a way home", async () => {

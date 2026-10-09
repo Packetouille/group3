@@ -1,0 +1,99 @@
+import { Briefcase, Clock, ExternalLink } from "lucide-react";
+import { useGetJobsQuery, type JobList } from "../../../store/api/jobsApi";
+import { fitBadge, formatWhen, jobWhere } from "../../../utils/format";
+import { Badge } from "../../ui/Badge";
+import { ErrorState } from "../../ui/ErrorState";
+import { Panel } from "../../ui/Panel";
+import { EmptyState, LoadingLines } from "../../ui/Status";
+
+// Searching, filters, and picking a job to compare come in E6; for now, the latest search's jobs.
+export function OpeningsPanel() {
+  const { data, isError, error, refetch } = useGetJobsQuery();
+  const jobs = data?.jobs ?? [];
+  return (
+    <Panel
+      title="Openings to explore"
+      description="Potential matches for your saved resume"
+      icon={<Briefcase aria-hidden className="size-5 text-brand" />}
+      titleBadge={jobs.length > 0 && <Badge>{jobs.length}</Badge>}
+      action={jobs.some((job) => job.source === "demo") && <Badge>Demo listings</Badge>}
+    >
+      {data ? (
+        <>
+          {jobs.length > 0 ? (
+            <JobsList jobs={jobs} />
+          ) : data.lastJobSearch ? (
+            <EmptyState
+              title="No openings matched"
+              description="The last search found nothing that fits. A new search may find more."
+            />
+          ) : (
+            <EmptyState
+              title="No openings yet"
+              description="A job search finds openings that fit what you’re looking for."
+            />
+          )}
+          {data.lastJobSearch && (
+            <p className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-4 text-xs text-muted">
+              <span className="flex items-center gap-2">
+                <Clock aria-hidden className="size-4" />
+                Searched {formatWhen(data.lastJobSearch.searchedAt)}
+              </span>
+              Confirm availability at the source.
+            </p>
+          )}
+        </>
+      ) : isError ? (
+        <ErrorState error={error} onRetry={refetch} />
+      ) : (
+        <LoadingLines label="Loading your openings" />
+      )}
+    </Panel>
+  );
+}
+
+interface JobsListProps {
+  jobs: JobList["jobs"];
+}
+
+function JobsList({ jobs }: JobsListProps) {
+  return (
+    <ul className="space-y-3">
+      {jobs.map((job) => (
+        <li key={job.id} className="flex gap-4 rounded-xl border border-line-soft p-4">
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-semibold text-brand"
+          >
+            {job.company[0]}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h3 className="font-semibold text-ink">{job.title}</h3>
+              {job.latestComparison && (
+                <span className="flex flex-wrap gap-1">
+                  <Badge tone={fitBadge[job.latestComparison.fitLabel].tone}>
+                    {fitBadge[job.latestComparison.fitLabel].text}
+                  </Badge>
+                  {job.latestComparison.outOfDate && <Badge>Resume changed since</Badge>}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-sm text-muted">{[job.company, jobWhere(job)].filter(Boolean).join(" · ")}</p>
+            <a
+              href={job.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              // The full name for screen readers, which can't see which job or the new-tab icon.
+              aria-label={`Employer site for ${job.title} (opens in a new tab)`}
+              className="mt-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+            >
+              Employer site
+              <ExternalLink aria-hidden className="size-3.5" />
+            </a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

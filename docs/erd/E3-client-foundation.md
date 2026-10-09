@@ -1,6 +1,6 @@
 # E3: Client foundation
 
-**Status:** in progress: UI.1 to UI.4 are done.\
+**Status:** done: UI.1 to UI.5.\
 **Product:** ResumeIQ, the name in the approved designs, with the logo mark in
 `docs/approved_designs/assets/resumeiq-mark.svg`.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
@@ -322,17 +322,26 @@ In build order:
 
 ### UI.5 Workspace skeleton
 
-- [ ] `WorkspacePage` with the design's four panels as placeholders. Each loads its data
-      through the hooks, with loading, empty, and error states:
+- [x] `WorkspacePage` with the design's four panels as placeholders, in
+      `components/features/<Area>/`. Each loads its data through the hooks, with loading,
+      empty, and error (Retry) states, and keeps its data when a later refresh fails:
   - the resume: the name and when it was saved;
-  - "What's new with you?": the review count;
-  - "Openings to explore": the latest search's jobs;
+  - "What's new with you?": the review count, with the suggestions, questions, and notes
+    waiting;
+  - "Openings to explore": the latest search's jobs, with their fit labels, an "out of
+    date" flag, the employer's site, and when the search ran;
   - "Resume analyzer": empty until a job is picked.
-- [ ] Checked by hand:
+  - The page's greeting and the read-only "Looking for" come from the profile. Two
+    columns on wide screens; phones stack resume, updates, openings, analyzer, as in
+    `07-workspace-mobile` (its section tabs are E7's mobile layout).
+- [x] Checked by hand:
   - a new account: sign-up creates the profile and shows the empty states;
-  - John: logging in shows the seeded data;
-  - logging out returns to the landing page;
-  - an expired session refreshes without a visible error.
+  - John: logging in shows his data. His openings are his latest search, which came from
+    testing job search in Postman, so the seeded demo jobs need a re-seed before the demo;
+  - logging out returns to the landing page, on the Log in tab;
+  - an expired session refreshes without a visible error: a token the server rejects is
+    refreshed and the request retried (one 401, then success), and a token past its expiry
+    is renewed by supabase-js before any request.
 
 ## Later epics
 
@@ -341,7 +350,7 @@ In build order:
 | **E4 Resume** | The resume editor (sections, items, bullets) with autosave and the reload flow for an out-of-date save; the "Looking for" preferences; TextArea | 1–2: open a saved resume, edit, save, refresh |
 | **E5 Updates and review** | The note composer, generating suggestions, the review dialog (accept, edit, dismiss), follow-up questions; Dialog | 3–4: add a note, review, accept or edit |
 | **E6 Jobs** | The openings panel with filters and search, and the comparison dialog; Select | 5: compare with a prepared job (the seeded jobs are fine) |
-| **E7 Export and polish** | Classic and Modern print templates, the mobile layout, and the demo rehearsal | December 1 |
+| **E7 Export and polish** | Classic and Modern print templates and the demo rehearsal | December 1 |
 
 The November 3 demo needs E3, E4, E5, and E6's comparison dialog.
 
@@ -357,3 +366,6 @@ The November 3 demo needs E3, E4, E5, and E6's comparison dialog.
   Lucide icons.
 - **Tests:** Vitest, Testing Library, and MSW, kept in `client/tests/`.
 - **Node:** no change; the project needs Node 22.13 or newer.
+- **Desktop first:** a class project. It stays mobile-friendly where that's cheap (layouts stack,
+  nothing scrolls sideways), but phone-only features, like the design's mobile section tabs,
+  and screen-reader extras aren't goals unless asked.

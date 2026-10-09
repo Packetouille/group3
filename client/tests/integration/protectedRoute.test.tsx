@@ -14,14 +14,25 @@ const app = (
   </>
 );
 
-// A new account: no profile until POST /api/me, which records the name it was sent.
-// forget() makes the next account new too.
+// A new account: no profile until POST /api/me, which records the name it was sent. Like the server, the
+// resume, review, and jobs are 404 until then, and asking for them is recorded. forget() makes the next account new.
 function newAccount() {
   const received: unknown[] = [];
+  const askedTooEarly: string[] = [];
   let created: Profile | null = null;
   const forget = () => (created = null);
+  const notSetUp = ({ request }: { request: Request }) => {
+    askedTooEarly.push(new URL(request.url).pathname);
+    return HttpResponse.json(
+      { success: false, error: "Not Found", message: "Set up your profile first" },
+      { status: 404 }
+    );
+  };
   server.use(
     http.get("/api/me", () => HttpResponse.json({ success: true, data: { profile: created } })),
+    ...["/api/resume", "/api/review", "/api/jobs"].map((path) =>
+      http.get(path, (info) => (created ? undefined : notSetUp(info)))
+    ),
     http.post("/api/me", async ({ request }) => {
       const body = (await request.json()) as { displayName: string };
       received.push(body);
@@ -29,7 +40,7 @@ function newAccount() {
       return HttpResponse.json({ success: true, data: { profile: created } }, { status: 201 });
     })
   );
-  return { received, forget };
+  return { received, forget, askedTooEarly };
 }
 
 it("shows a spinner and sends no request until supabase-js reports the session", async () => {
@@ -53,7 +64,7 @@ it("shows a spinner on the landing page until the session is known, then moves a
   expect(screen.queryByRole("heading", { name: /You’ve done more than you think/ })).not.toBeInTheDocument();
 
   act(() => store.dispatch(sessionChanged(johnSession)));
-  expect(await screen.findByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /Let’s build your next chapter/ })).toBeInTheDocument();
 });
 
 it("sends a signed-out visitor to log in, then back to the page they asked for", async () => {
@@ -63,7 +74,7 @@ it("sends a signed-out visitor to log in, then back to the page they asked for",
   expect(screen.getByRole("radio", { name: "Log in" })).toBeChecked();
 
   act(() => store.dispatch(sessionChanged(johnSession)));
-  expect(await screen.findByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /Let’s build your next chapter/ })).toBeInTheDocument();
   expect(currentUrl()).toHaveTextContent(/^\/workspace\?tab=jobs#notes$/);
 });
 
@@ -72,19 +83,22 @@ it.each(["//evil.example", "https://evil.example", "/\\evil.example", "/\t/evil.
   async (redirect) => {
     const { store } = renderWithProviders(app, { route: `/?${new URLSearchParams({ redirect })}`, session: null });
     act(() => store.dispatch(sessionChanged(johnSession)));
-    expect(await screen.findByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Let’s build your next chapter/ })).toBeInTheDocument();
     expect(currentUrl()).toHaveTextContent(/^\/workspace$/);
   }
 );
 
 it("sets up a new account's profile with the name given at sign-up", async () => {
-  const { received } = newAccount();
+  const { received, askedTooEarly } = newAccount();
   renderWithProviders(app, {
     route: "/workspace",
     session: { user: { id: profile.id, email: "jane.doe@example.com", user_metadata: { full_name: "Jane Doe" } } },
   });
   expect(await screen.findByRole("button", { name: "Jane Doe" })).toBeInTheDocument();
+  expect(await screen.findByText("Your resume is empty")).toBeInTheDocument();
   expect(received).toEqual([{ displayName: "Jane Doe" }]);
+  // The workspace waited for the profile, so nothing came back "Set up your profile first".
+  expect(askedTooEarly).toEqual([]);
 });
 
 it("uses the start of the email address when there's no name", async () => {
@@ -114,7 +128,7 @@ it("sets up the next new account too, after switching accounts", async () => {
 
 it("keeps the page when a later refresh of the profile fails", async () => {
   const { store } = renderWithProviders(app, { route: "/workspace" });
-  await screen.findByRole("heading", { name: "Workspace" });
+  await screen.findByRole("heading", { name: /Let’s build your next chapter/ });
 
   let failed = false;
   server.use(
@@ -130,7 +144,7 @@ it("keeps the page when a later refresh of the profile fails", async () => {
   await vi.waitFor(() => expect(failed).toBe(true));
   // Long enough for the failure to reach the page.
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-  expect(screen.getByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /Let’s build your next chapter/ })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
@@ -151,6 +165,6 @@ it("offers Retry when the setup fails", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in is temporarily unavailable.");
 
   await user.click(screen.getByRole("button", { name: "Retry" }));
-  expect(await screen.findByRole("heading", { name: "Workspace" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /Let’s build your next chapter/ })).toBeInTheDocument();
   expect(received).toEqual([{ displayName: "John Doe" }]);
 });
