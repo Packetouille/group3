@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { AppShell } from "./components/layout/AppShell";
 import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { Toaster } from "./components/ui/Toaster";
@@ -11,8 +12,10 @@ export default function App() {
     <ErrorBoundary>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route element={<AppShell />}>
-          <Route path="/workspace" element={<WorkspacePage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppShell />}>
+            <Route path="/workspace" element={<WorkspacePage />} />
+          </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

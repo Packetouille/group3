@@ -1,12 +1,12 @@
 import { ChevronDown, LayoutGrid, LogOut, ShieldCheck, User } from "lucide-react";
-import { useEffect, useId, useRef, type ToggleEvent } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { useId } from "react";
+import { Link, NavLink, Outlet } from "react-router";
+import { usePopoverUnder } from "../../hooks/usePopoverUnder";
 import { supabase } from "../../lib/supabase";
 import { useGetReviewQuery } from "../../store/api/notesApi";
 import { useGetMeQuery } from "../../store/api/profileApi";
 import { Badge } from "../ui/Badge";
 import { Logo } from "../ui/Logo";
-import { Skeleton } from "../ui/Status";
 
 // The signed-in layout: the header, then the route's page.
 export function AppShell() {
@@ -65,35 +65,20 @@ const initials = (name: string) =>
 // A native popover, so Escape and a click outside close it.
 function UserMenu() {
   const menuId = useId();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const stopClosingOnResize = useRef<() => void>(undefined);
-  useEffect(() => () => stopClosingOnResize.current?.(), []);
-  const navigate = useNavigate();
-  const { data, isLoading } = useGetMeQuery();
+  const { anchorRef, onBeforeToggle } = usePopoverUnder<HTMLButtonElement>();
+  // ProtectedRoute renders the shell only once the profile has loaded.
+  const { data } = useGetMeQuery();
   const name = data?.profile?.displayName ?? "Your account";
 
-  // Opens under the button; a popover is placed against the window, so a resize closes it.
-  function placeMenu(event: ToggleEvent<HTMLDivElement>) {
-    stopClosingOnResize.current?.();
-    if (event.newState !== "open" || !buttonRef.current) return;
-    const menu = event.currentTarget;
-    const { bottom, right } = buttonRef.current.getBoundingClientRect();
-    menu.style.top = `${bottom + 8}px`;
-    menu.style.right = `${document.documentElement.clientWidth - right}px`;
-    const close = () => menu.hidePopover();
-    window.addEventListener("resize", close);
-    stopClosingOnResize.current = () => window.removeEventListener("resize", close);
-  }
-
-  async function logOut() {
-    await supabase.auth.signOut({ scope: "local" });
-    navigate("/");
+  // The session listener signs the app out, and ProtectedRoute then shows the landing page.
+  function logOut() {
+    void supabase.auth.signOut({ scope: "local" });
   }
 
   return (
     <div className="ml-auto">
       <button
-        ref={buttonRef}
+        ref={anchorRef}
         type="button"
         popoverTarget={menuId}
         className="flex items-center gap-3 rounded-lg p-1 text-left hover:bg-canvas"
@@ -104,17 +89,15 @@ function UserMenu() {
         >
           {data?.profile ? initials(data.profile.displayName) : <User className="size-4" />}
         </span>
-        {/* Always present, so the button has a name while the profile loads. */}
-        <span className={`text-sm font-semibold text-ink ${isLoading ? "sr-only" : "sr-only sm:not-sr-only"}`}>
+        <span className="sr-only text-sm font-semibold text-ink sm:not-sr-only">
           <span className="block max-w-40 truncate">{name}</span>
         </span>
-        {isLoading && <Skeleton className="hidden h-4 w-24 sm:block" />}
         <ChevronDown aria-hidden className="hidden size-4 text-muted sm:block" />
       </button>
       <div
         id={menuId}
         popover="auto"
-        onBeforeToggle={placeMenu}
+        onBeforeToggle={onBeforeToggle}
         className="fixed inset-auto m-0 w-60 rounded-xl border border-line-soft bg-white p-2 shadow-lg"
       >
         <p className="truncate px-3 py-2 text-sm font-semibold text-ink">{name}</p>

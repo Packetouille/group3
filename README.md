@@ -98,7 +98,7 @@ Wait until the terminal shows both of these lines (they may be mixed in with oth
 - `Server listening on http://localhost:4000`
 - `Local:   http://localhost:5173/`
 
-Then open **http://localhost:5173** in your web browser. You should see the ResumeIQ home page.
+Then open **http://localhost:5173** in your web browser. You should see the ResumeIQ home page, where you can create an account or log in.
 
 To check that the server reaches the database, open **http://localhost:4000/api/health**. It should show `"database":"up"`.
 

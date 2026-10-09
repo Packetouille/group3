@@ -14,6 +14,11 @@ export const profile: Profile = {
   updatedAt: "2026-09-15T14:00:00.000Z",
 };
 
+// John's Supabase session, as the session listener receives it.
+export const johnSession = {
+  user: { id: profile.id, email: "john.doe@example.com", user_metadata: { full_name: "John Doe" } },
+};
+
 export const emptyReview: Review = { count: 0, suggestions: [], questions: [], waitingNotes: [] };
 
 // Answers the API in tests. By default the user is set up with nothing to review, which the app shell loads;

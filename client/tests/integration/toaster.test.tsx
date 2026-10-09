@@ -23,6 +23,21 @@ it("announces a toast, and removes it after a few seconds", async () => {
   expect(toast).not.toBeInTheDocument();
 });
 
+it("keeps each toast's own timer when another toast arrives", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const { store } = renderWithProviders(<Toaster />);
+  act(() => {
+    store.dispatch(showToast("Can't reach the server."));
+  });
+  await act(() => vi.advanceTimersByTimeAsync(toastDuration - 1000));
+  act(() => {
+    store.dispatch(showToast("That took too long. Please try again."));
+  });
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(screen.queryByText("Can't reach the server.")).not.toBeInTheDocument();
+  expect(screen.getByText("That took too long. Please try again.")).toBeInTheDocument();
+});
+
 it("waits while the toast has focus, so it can be read and dismissed", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const { store } = renderWithProviders(<Toaster />);
