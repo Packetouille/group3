@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ResumeEvidence } from "../../src/store/api/jobsApi";
 import type { ResumeDocument } from "../../src/store/api/resumeApi";
-import { evidencePath, formatWhen, jobWhere } from "../../src/utils/format";
+import { evidencePath, evidencePaths, formatWhen, jobWhere } from "../../src/utils/format";
 
 // Local times, so the results don't depend on the time zone.
 const now = new Date(2026, 9, 8, 18, 0);
@@ -95,6 +95,10 @@ it.each<[ResumeEvidence, string]>([
   ],
   [{ section: "education", itemId: "ccbc", field: "school", quote: "CCBC" }, "Education → CCBC"],
   [
+    { section: "education", itemId: "towson", field: "endMonth", quote: "2027-05" },
+    "Education → B.S. Computer Science → End date",
+  ],
+  [
     { section: "experience", itemId: "help-desk", field: "location", quote: "Towson, MD" },
     "Experience → IT Help Desk Assistant, Towson University → Location",
   ],
@@ -106,4 +110,18 @@ it.each<[ResumeEvidence, string]>([
   ],
 ])("labels evidence %j", (evidence, expected) => {
   expect(evidencePath(evidence, resume)).toBe(expected);
+});
+
+it("lists each place once when two fields of one item read the same", () => {
+  const towson = { section: "education", itemId: "towson" } as const;
+  expect(
+    evidencePaths(
+      [
+        { ...towson, field: "major", quote: "Computer Science" },
+        { ...towson, field: "degree", quote: "B.S." },
+        { ...towson, field: "endMonth", quote: "2027-05" },
+      ],
+      resume
+    )
+  ).toEqual(["Education → B.S. Computer Science", "Education → B.S. Computer Science → End date"]);
 });
