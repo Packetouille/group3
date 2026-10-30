@@ -2,6 +2,7 @@ import { AnalyzerPanel } from "../components/features/Jobs/AnalyzerPanel";
 import { OpeningsPanel } from "../components/features/Jobs/OpeningsPanel";
 import { ResumePanel } from "../components/features/Resume/ResumePanel";
 import { UpdatesPanel } from "../components/features/Updates/UpdatesPanel";
+import { useJobAnalysis } from "../hooks/useJobAnalysis";
 import { useGetMeQuery } from "../store/api/profileApi";
 import { targetLevelText } from "../utils/format";
 
@@ -9,6 +10,7 @@ export function WorkspacePage() {
   // ProtectedRoute renders this page only once the profile has loaded.
   const profile = useGetMeQuery().data?.profile;
   const firstName = profile?.displayName.split(/\s+/)[0];
+  const analysis = useJobAnalysis();
   return (
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-6">
@@ -32,8 +34,8 @@ export function WorkspacePage() {
       <div className="grid gap-6 lg:grid-flow-col lg:grid-cols-[8fr_7fr] lg:grid-rows-[auto_auto]">
         <ResumePanel />
         <UpdatesPanel />
-        <OpeningsPanel />
-        <AnalyzerPanel />
+        <OpeningsPanel analysis={analysis} />
+        <AnalyzerPanel analysis={analysis} />
       </div>
     </>
   );
