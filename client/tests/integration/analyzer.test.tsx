@@ -64,7 +64,11 @@ const comparison = (fields: Partial<Comparison> = {}): Comparison => ({
         postingExcerpt: "Experience with React",
         assessment: "demonstrated",
         explanation: "Listed in the project's technologies.",
-        resumeEvidence: [{ section: "projects", itemId: "tracker", field: "technologies", quote: "React" }],
+        // Two entries of one list field read as one place.
+        resumeEvidence: [
+          { section: "projects", itemId: "tracker", field: "technologies", quote: "React" },
+          { section: "projects", itemId: "tracker", field: "technologies", quote: "SQL" },
+        ],
       },
       {
         requirement: "Automated testing",
@@ -528,13 +532,13 @@ it("opens the full comparison, labeled from the resume that was compared", async
 
   const requirements = within(dialog).getAllByRole("listitem");
   expect(requirements).toHaveLength(4);
-  expect(requirements[0]).toHaveTextContent("ReactDemonstratedProjects → Campus Inventory Tracker → Technologies");
-  expect(requirements[1]).toHaveTextContent("GitDemonstratedSkills → Git");
-  expect(requirements[2]).toHaveTextContent(
-    "Automated testingMissingNo automated testing appears in the resume.The posting says: “Experience with automated testing.”"
-  );
-  expect(requirements[3]).toHaveTextContent("Work authorization");
-  expect(requirements[3]).toHaveTextContent("Unverified");
+  // Whole rows, so a repeated evidence line would show.
+  expect(requirements.map((row) => row.textContent)).toEqual([
+    "ReactDemonstratedProjects → Campus Inventory Tracker → Technologies",
+    "GitDemonstratedSkills → Git",
+    "Automated testingMissingNo automated testing appears in the resume.The posting says: “Experience with automated testing.”",
+    "Work authorizationUnverifiedThe resume does not establish whether this requirement is met.The posting says: “Must be authorized to work in the United States”",
+  ]);
 
   expect(within(dialog).getByRole("link", { name: "View employer posting" })).toHaveAttribute(
     "href",

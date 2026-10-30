@@ -9,7 +9,7 @@ also include an entity relationship diagram.
 | [E1 — Database and models](E1-database-foundation.md) | Done | merged to `main` |
 | [E2 — Routes, controllers, and OpenAI](E2-routes-and-controllers.md) | Done | merged to `main` |
 | [E3 — Client foundation](E3-client-foundation.md) | Done | merged to `main` |
-| [E6 — Jobs](E6-jobs.md) | In progress: JOB.1 | `resume-analyzer` |
+| [E6 — Jobs](E6-jobs.md) | Done | merged to `main` |
 
 The project targets a short demo on **November 3, 2026** and the completed MVP on
 **December 1, 2026**. E1 covers the database and models, E2 the API, and E3 the client's foundation;

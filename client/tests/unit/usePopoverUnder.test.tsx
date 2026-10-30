@@ -2,8 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { usePopoverUnder } from "../../src/hooks/usePopoverUnder";
 
-function Menu() {
-  const { anchorRef, onBeforeToggle } = usePopoverUnder<HTMLButtonElement>();
+function Menu({ align }: { align?: "right" | "left" }) {
+  const { anchorRef, onBeforeToggle } = usePopoverUnder<HTMLButtonElement>(align);
   return (
     <>
       <button ref={anchorRef}>Open</button>
@@ -23,16 +23,20 @@ function toggle(newState: "open" | "closed") {
   });
 }
 
-function renderMenu() {
-  const result = render(<Menu />);
-  vi.spyOn(screen.getByRole("button"), "getBoundingClientRect").mockReturnValue({ bottom: 64, right: 1200 } as DOMRect);
+function renderMenu(align?: "right" | "left") {
+  const result = render(<Menu align={align} />);
+  const rect = vi.spyOn(screen.getByRole("button"), "getBoundingClientRect").mockReturnValue({
+    bottom: 64,
+    left: 140,
+    right: 1200,
+  } as DOMRect);
   vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1280);
-  const hidePopover = vi.fn();
-  screen.getByTestId("menu").hidePopover = hidePopover;
-  return { ...result, hidePopover };
+  return { ...result, rect };
 }
 
 const resize = () => window.dispatchEvent(new Event("resize"));
+// A scroll inside the page, which only a listener in the capture phase hears.
+const scroll = () => document.body.dispatchEvent(new Event("scroll"));
 
 it("opens 8 pixels under its button, lined up with its right edge", () => {
   renderMenu();
@@ -40,25 +44,53 @@ it("opens 8 pixels under its button, lined up with its right edge", () => {
   expect(screen.getByTestId("menu")).toHaveStyle({ top: "72px", right: "80px" });
 });
 
-it("closes on a resize, and stops listening once closed", () => {
-  const { hidePopover } = renderMenu();
+it("moves a left-aligned popover left rather than run off the window", () => {
+  render(<Menu align="left" />);
+  vi.spyOn(screen.getByRole("button"), "getBoundingClientRect").mockReturnValue({ bottom: 64, left: 1100 } as DOMRect);
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1280);
+  screen.getByTestId("menu").style.width = "300px";
   toggle("open");
-  resize();
-  expect(hidePopover).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId("menu")).toHaveStyle({ left: "972px" });
+});
 
-  toggle("closed");
+it("can line up with its button's left edge instead", () => {
+  renderMenu("left");
+  toggle("open");
+  expect(screen.getByTestId("menu")).toHaveStyle({ top: "72px", left: "140px" });
+  expect(screen.getByTestId("menu").style.right).toBe("");
+});
+
+it("follows its button when the page scrolls or the window resizes", () => {
+  const { rect } = renderMenu();
+  toggle("open");
+
+  rect.mockReturnValue({ bottom: 164, left: 140, right: 1200 } as DOMRect);
+  scroll();
+  expect(screen.getByTestId("menu")).toHaveStyle({ top: "172px" });
+
+  rect.mockReturnValue({ bottom: 64, left: 140, right: 1000 } as DOMRect);
+  resize();
+  expect(screen.getByTestId("menu")).toHaveStyle({ top: "72px", right: "280px" });
+});
+
+it("stops following once closed, however often it opens", () => {
+  const { rect } = renderMenu();
   for (let i = 0; i < 3; i++) {
     toggle("open");
     toggle("closed");
   }
+  const placed = rect.mock.calls.length;
+  scroll();
   resize();
-  expect(hidePopover).toHaveBeenCalledTimes(1);
+  expect(rect.mock.calls.length).toBe(placed);
 });
 
-it("stops listening when it's removed while open", () => {
-  const { hidePopover, unmount } = renderMenu();
+it("stops following when it's removed while open", () => {
+  const { rect, unmount } = renderMenu();
   toggle("open");
+  const placed = rect.mock.calls.length;
   unmount();
+  scroll();
   resize();
-  expect(hidePopover).not.toHaveBeenCalled();
+  expect(rect.mock.calls.length).toBe(placed);
 });

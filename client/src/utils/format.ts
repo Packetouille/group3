@@ -46,7 +46,13 @@ const sectionText: Record<keyof ResumeDocument, string> = {
 };
 
 // Fields that aren't already part of an item's name.
-const fieldText: Record<string, string> = { technologies: "Technologies", context: "Context", location: "Location" };
+const fieldText: Record<string, string> = {
+  technologies: "Technologies",
+  context: "Context",
+  location: "Location",
+  startMonth: "Start date",
+  endMonth: "End date",
+};
 
 function itemName(resume: ResumeDocument, section: keyof ResumeDocument, itemId: string | undefined) {
   if (section === "contact") return undefined;
@@ -69,6 +75,11 @@ export function evidencePath({ section, itemId, bulletId, field, quote }: Resume
   const detail = bulletId ? `“${quote}”` : field && fieldText[field];
   return [sectionText[section], name, found && detail].filter(Boolean).join(" → ");
 }
+
+/** Each place a resume shows a requirement, once: two fields of one item can read the same. */
+export const evidencePaths = (evidence: ResumeEvidence[], resume: ResumeDocument) => [
+  ...new Set(evidence.map((piece) => evidencePath(piece, resume))),
+];
 
 /** "1 note", "2 notes". */
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;

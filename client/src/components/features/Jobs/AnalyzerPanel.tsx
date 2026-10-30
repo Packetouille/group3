@@ -1,22 +1,25 @@
 import { ArrowRight, ChartColumn, LoaderCircle } from "lucide-react";
 import { useDialog } from "../../../hooks/useDialog";
 import { analyzerId, type JobAnalysis } from "../../../hooks/useJobAnalysis";
-import { apiErrorMessage } from "../../../store/api/baseApi";
 import type { Comparison } from "../../../store/api/jobsApi";
 import { assessmentBadge, assessments, formatWhen } from "../../../utils/format";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { ErrorState } from "../../ui/ErrorState";
+import { Notice } from "../../ui/Notice";
 import { Panel } from "../../ui/Panel";
 import { EmptyState, LoadingLines } from "../../ui/Status";
 import { AssessmentIcon, ComparisonDialog } from "./ComparisonDialog";
 
 interface AnalyzerPanelProps {
   analysis: JobAnalysis;
+  // A job search is replacing the openings.
+  searching: boolean;
 }
 
-export function AnalyzerPanel({ analysis }: AnalyzerPanelProps) {
+export function AnalyzerPanel({ analysis, searching }: AnalyzerPanelProps) {
   const { jobId, detail, loadError, retryLoad, anyComparing, comparing, compareError, compare } = analysis;
+  const busy = anyComparing || searching;
   const { ref: dialogRef, open: openDialog } = useDialog();
   const job = detail?.job;
   return (
@@ -47,7 +50,7 @@ export function AnalyzerPanel({ analysis }: AnalyzerPanelProps) {
               comparison={detail.comparison}
               compareError={compareError}
               loadError={loadError}
-              busy={anyComparing}
+              busy={busy}
               onCompare={() => compare(detail.job.id)}
               onRetryLoad={retryLoad}
               onOpen={openDialog}
@@ -55,7 +58,7 @@ export function AnalyzerPanel({ analysis }: AnalyzerPanelProps) {
             <ComparisonDialog ref={dialogRef} job={detail.job} comparison={detail.comparison} />
           </>
         ) : compareError ? (
-          <ErrorState error={compareError} onRetry={() => compare(detail.job.id)} />
+          <ErrorState error={compareError} onRetry={() => compare(detail.job.id)} retryDisabled={busy} />
         ) : loadError ? (
           <ErrorState error={loadError} onRetry={retryLoad} />
         ) : (
@@ -63,7 +66,7 @@ export function AnalyzerPanel({ analysis }: AnalyzerPanelProps) {
             title="Not compared yet"
             description="See which of this job’s requirements your resume shows."
             action={
-              <Button disabled={anyComparing} onClick={() => compare(detail.job.id)}>
+              <Button disabled={busy} onClick={() => compare(detail.job.id)}>
                 Compare
               </Button>
             }
@@ -89,7 +92,7 @@ interface ResultProps {
   // A failed attempt to compare again, or to refresh the job.
   compareError: unknown;
   loadError: unknown;
-  // Another comparison is running.
+  // A comparison or a search is running.
   busy: boolean;
   onCompare: () => void;
   onRetryLoad: () => void;
@@ -157,37 +160,5 @@ function Result({ comparison, compareError, loadError, busy, onCompare, onRetryL
         </button>
       </div>
     </>
-  );
-}
-
-interface NoticeProps {
-  // A failed request, shown with its reference like ErrorState; otherwise `message` is a note.
-  error?: unknown;
-  message?: string;
-  action?: string;
-  disabled?: boolean;
-  onAction: () => void;
-}
-
-function Notice({ error, message, action = "Retry", disabled = false, onAction }: NoticeProps) {
-  const failure = error ? apiErrorMessage(error) : undefined;
-  return (
-    <div
-      role={failure ? "alert" : undefined}
-      className={`mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-3 py-2 text-sm ${failure ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn"}`}
-    >
-      <span>
-        {failure?.message ?? message}
-        {failure?.requestId && <span className="block text-xs opacity-80">Reference: {failure.requestId}</span>}
-      </span>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onAction}
-        className="font-semibold underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {action}
-      </button>
-    </div>
   );
 }

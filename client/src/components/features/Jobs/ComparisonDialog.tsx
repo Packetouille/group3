@@ -1,7 +1,7 @@
 import { ArrowLeftRight, CircleCheck, CircleMinus, CircleQuestionMark, ExternalLink } from "lucide-react";
 import type { Ref } from "react";
 import type { Comparison, Job, JobDetail, Requirement } from "../../../store/api/jobsApi";
-import { assessmentBadge, assessments, evidencePath, fitBadge, formatWhen, jobWhere } from "../../../utils/format";
+import { assessmentBadge, assessments, evidencePaths, fitBadge, formatWhen, jobWhere } from "../../../utils/format";
 import { Badge } from "../../ui/Badge";
 import { Dialog } from "../../ui/Dialog";
 
@@ -76,9 +76,9 @@ export function ComparisonDialog({ ref, job, comparison }: ComparisonDialogProps
                 </Badge>
               </div>
               {requirement.assessment === "demonstrated" && requirement.resumeEvidence.length > 0 ? (
-                requirement.resumeEvidence.map((evidence, index) => (
-                  <p key={index} className="mt-1 text-sm text-muted">
-                    {evidencePath(evidence, comparison.resumeSnapshot)}
+                evidencePaths(requirement.resumeEvidence, comparison.resumeSnapshot).map((path) => (
+                  <p key={path} className="mt-1 text-sm text-muted">
+                    {path}
                   </p>
                 ))
               ) : (

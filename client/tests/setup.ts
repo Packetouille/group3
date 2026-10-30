@@ -5,11 +5,12 @@ import { server } from "./server";
 
 vi.mock("../src/lib/supabase", () => import("./supabase"));
 
-// jsdom has neither; tests check the calls, and a real browser checks what they do.
+// jsdom has none of these; tests check the calls, and a real browser checks what they do.
 Element.prototype.scrollIntoView = vi.fn();
 HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
   this.setAttribute("open", "");
 });
+HTMLElement.prototype.hidePopover = vi.fn();
 
 // A request no test answered never reaches a real server, and fails the test that made it,
 // even if the code under test swallows the error.

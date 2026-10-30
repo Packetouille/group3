@@ -3,6 +3,7 @@ import { OpeningsPanel } from "../components/features/Jobs/OpeningsPanel";
 import { ResumePanel } from "../components/features/Resume/ResumePanel";
 import { UpdatesPanel } from "../components/features/Updates/UpdatesPanel";
 import { useJobAnalysis } from "../hooks/useJobAnalysis";
+import { useJobSearch } from "../hooks/useJobSearch";
 import { useGetMeQuery } from "../store/api/profileApi";
 import { targetLevelText } from "../utils/format";
 
@@ -11,6 +12,7 @@ export function WorkspacePage() {
   const profile = useGetMeQuery().data?.profile;
   const firstName = profile?.displayName.split(/\s+/)[0];
   const analysis = useJobAnalysis();
+  const search = useJobSearch(analysis.clear);
   return (
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-6">
@@ -30,12 +32,13 @@ export function WorkspacePage() {
           </div>
         )}
       </header>
-      {/* Column by column on wide screens, so phones stack resume, updates, openings, analyzer. */}
-      <div className="grid gap-6 lg:grid-flow-col lg:grid-cols-[8fr_7fr] lg:grid-rows-[auto_auto]">
+      {/* Column by column on wide screens, so phones stack resume, updates, openings, analyzer. Columns can
+          shrink below their content, so a long unbroken line truncates instead of widening the page. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-flow-col lg:grid-cols-[minmax(0,8fr)_minmax(0,7fr)] lg:grid-rows-[auto_auto]">
         <ResumePanel />
         <UpdatesPanel />
-        <OpeningsPanel analysis={analysis} />
-        <AnalyzerPanel analysis={analysis} />
+        <OpeningsPanel analysis={analysis} search={search} />
+        <AnalyzerPanel analysis={analysis} searching={search.searching} />
       </div>
     </>
   );

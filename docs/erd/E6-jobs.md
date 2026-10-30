@@ -1,6 +1,6 @@
 # E6: Jobs
 
-**Status:** JOB.1 built, reviewed, and checked by hand on the `resume-analyzer` branch; JOB.2 next.\
+**Status:** done: JOB.1 (#27) and JOB.2. Better search results are a later server ticket (see "Later").\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** the jobs half of the workspace:
 - picking one of the openings and comparing it with the resume;
@@ -111,8 +111,9 @@ laptop screen it can be below the fold.
   comparison. Otherwise the comparison would look as if nothing happened.
 - **Notices show the request's reference** with the message, like ErrorState, so a failure can
   be traced in the server's logs.
-- **A failed search (JOB.2)** shows its message in the openings panel, above the list, which
-  stays: "The job boards couldn't be reached. Please try again." (502) or the 429.
+- **A failed search (JOB.2)** shows its message and reference in the openings panel, above the
+  list, which stays, with Retry for the same filters: "The job boards couldn't be reached.
+  Please try again." (502) or the 429.
 - **This narrows E3's rule** that mutations show a toast. A slow action that a panel waits on
   shows its error in that panel; toasts stay for quick actions.
 
@@ -144,9 +145,13 @@ the labels stay right after the resume changes.
   - an experience's title and organization;
   - an education's degree and major, or else its school;
   - a skill's or course's name.
-- **Fields shown:** technologies, context, and location. The others are part of the item's name
-  (a project's name, an experience's title and organization, an education's degree and major),
-  or are left out (an education's school when it has a degree or major, dates, and links).
+- **Fields shown:** technologies, context, location, and the start and end dates. The others are
+  part of the item's name (a project's name, an experience's title and organization, an
+  education's degree and major), or are left out (an education's school when it has a degree
+  or major, and links).
+- **Each place once:** two pieces of evidence can read the same, like an education's degree and
+  major, or two entries of one technologies list, so identical labels are listed once
+  (`evidencePaths`). Found with a real comparison in JOB.2's hand check.
 - **Edge cases:** an item missing from the copy shows the section alone (the server checks
   that items exist, so this shouldn't happen). A requirement has up to three pieces of
   evidence, one per line.
@@ -164,13 +169,30 @@ designs, keeping the AI's order within each kind.
 **Search filters (JOB.2).**
 - **The controls:**
   - the role level is a native `<select>`, the Select component E3 planned;
-  - location and "Include remote jobs" go in a popover, using `usePopoverUnder` like the user
-    menu.
+  - location and "Include remote jobs" go in a popover under the location chip, lined up with
+    its left edge (`usePopoverUnder("left")`), with a Search button; Enter sends it, and
+    Escape or a click outside closes it without searching. It starts from the current filters
+    each time it opens, and an empty location asks for a place.
 - **Starting values:** the latest search's filters. Before the first search, they come from
   the profile (its level and remote preference), with "US" as the location, the server's
-  default.
-- **Changing a filter doesn't search by itself.** Each search downloads every board, takes a
-  few seconds, and counts against the hourly limit of 20. The design's refresh button runs it.
+  default. The filters aren't copied into local state: they're the latest search's, or, while
+  a search runs or after it fails, the ones asked for (the mutation's `originalArgs`).
+- **A filter searches as soon as it's chosen** (changed from "only the refresh button
+  searches", which would leave people changing a filter and seeing nothing happen). The role
+  level searches on change; the location on the popover's Search. The refresh button ("Search
+  again") runs the same filters again, and a new account's "No openings yet" gets "Find
+  openings".
+- **While a search runs:** "Searching job boards… This can take a few seconds." The list
+  stays, dimmed and `inert`, and the filters wait, so changes can't pile up searches (each one
+  downloads every board and counts against the hourly limit of 20). As with comparing, it
+  keeps saying so until the new list has loaded.
+- **Searching and comparing wait for each other:** the filters wait while a comparison runs,
+  and the analyzer's buttons wait while a search runs.
+- **A known cost of searching on change:** on Windows, the arrow keys change a closed select's
+  value, so the first press searches (and the select waits). Opening the select first, or
+  using the mouse, picks without searching in between.
+- **After a search:** the list, its count, and "Searched …" update, and the picked job is
+  cleared, since it's usually no longer in the list.
 
 **Keep John's demo jobs.**
 - A search as John replaces his seeded jobs in the list with live postings, and comparing those
@@ -295,38 +317,107 @@ designs, keeping the AI's order within each kind.
 
 ### JOB.2 Job search and filters
 
-- [ ] `components/ui/Select.tsx`: a labeled native `<select>`, like TextField.
-- [ ] `hooks/useJobSearch.ts`:
+- [x] `components/ui/Select.tsx`: a labeled native `<select>`, like TextField, with an icon and
+      an optional hidden label for filters. `components/ui/Notice.tsx`: the analyzer's notice,
+      moved so both panels share it.
+- [x] `hooks/useJobSearch.ts`, called once by `WorkspacePage`:
   - the filters, from the latest search, or else from the profile with "US";
-  - `search()`, with a busy state;
-  - on success it clears the selected job, and on failure its message shows above the list.
-- [ ] Openings panel (design 02):
-  - the role-level select, and the location popover (Location, Include remote jobs);
-  - the refresh button, with a busy state while searching;
-  - "Find openings" in the "No openings yet" state;
-  - after a search, the list, the count, and "Searched" all update.
-- [ ] Tests:
+  - `search(changes)`, and `searching` until the new list has loaded;
+  - on success it clears the selected job (`clear()` from `useJobAnalysis`); on failure its
+    error shows above the list.
+- [x] `hooks/useLocationFilter.ts`: the popover's draft, its check, and its placement.
+- [x] Openings panel (design 02), in `features/Jobs/JobFilters.tsx`:
+  - the role-level select, the location chip and popover, and "Search again";
+  - "Searching job boards…", with the list dimmed and `inert`;
+  - "Find openings" in the "No openings yet" state, and "No openings matched" suggests another
+    location or role level, or remote jobs;
+  - after a search, the list, the count, and "Searched" all update;
+  - found in the hand check: a long title with a long badge ("Not enough evidence") pushed the
+    badges onto their own line, so from 640px up the title wraps beside them and they stay top
+    right, stacked; phones still let them wrap below. Grey (neutral) badges get a thin outline,
+    since their background barely showed on a white card. A real comparison listed
+    "Education → B.S. Computer Science" twice, so identical evidence labels now show once, and
+    dates are labeled ("→ End date").
+  - from the code review:
+    - the location popover moves left rather than run off the window (`usePopoverUnder`'s
+      left mode keeps it 8px inside), and its Search waits during a comparison like the rest;
+    - as it opens, the location is focused and selected, ready to type over;
+    - a long location truncates on its chip, and the workspace's grid columns can shrink below
+      their content (`minmax(0, …)`), so a long unbroken line can't widen the page;
+    - the role select sizes to its choice where `field-sizing` is supported, like the design's
+      compact chip;
+    - a failed reload of the list, even right after a successful search, shows its message
+      with Retry above the kept list.
+  - from the PR review:
+    - the analyzer's Retry after a failed first comparison waits for a search, like its other
+      buttons (`ErrorState` takes `retryDisabled`);
+    - popovers follow their button while the page scrolls or the window resizes, replacing
+      UI.3's close on resize. The location chip sits mid-page, and a popover pinned to the
+      window can't be scrolled into view, so one opened near the bottom of a short window is
+      reached by scrolling; closing on scroll would strand it. The user menu, in the sticky
+      header, behaves the same as before;
+    - kept as is: "Searching job boards…" also shows while retrying a failed reload right after
+      a search, since the search's results still haven't arrived.
+- [x] Tests (`jobSearch.test.tsx`, and the popover hook's left edge in `usePopoverUnder.test.tsx`):
   - the filters start from the latest search, or from the profile before the first one;
-  - a search sends the chosen filters and shows the new jobs;
-  - a search clears the selected job;
-  - a failure keeps the list and shows the server's message;
-  - a new account's "Find openings" works.
-- [ ] Checked by hand as Jane: a real search downloads the boards.
+  - changing the role level searches at once with all the filters; while it runs, the list is
+    inert, the filters and the analyzer's buttons wait, and the filters show the new choice;
+    after it, the new jobs show and the picked job is cleared;
+  - "Searching…" stays until the new list has loaded;
+  - the location popover searches with its draft and closes; an empty location asks for a
+    place without searching; it starts from the current filters each time it opens;
+  - "Search again" runs the same filters;
+  - a failure keeps the list, shows the message and the filters asked for, and Retry runs them;
+  - "No openings matched", and a new account's "Find openings";
+  - the filters wait while a comparison runs.
+- [x] Checked by hand (October 30), as Jane and as a test account, Alex Rivera, whose stronger
+      resume was saved through Postman (it isn't part of the demo seed):
+  - a new account's first search came from its profile, and changing the role level searched at
+    once, with real jobs whose employer links open the postings;
+  - the location popover searched "Baltimore + Remote"; an empty location asked for a place;
+    the filters and the refresh button show a pointer;
+  - real comparisons: Jane's thin resume came back "Partial fit" and "Not enough evidence";
+    Alex's came back "Good fit" (Stripe) and "Strong fit" (Affirm);
+  - fixed along the way: the badges' place beside a long title, the faint grey badges, and a
+    repeated evidence label (see the openings panel item above). The search's weak matches went
+    to "Later".
 
 ## Later
 
 - **"Add relevant experience"** in the dialog (design 04), once E5's note composer exists. It
   closes the dialog and moves focus to the composer.
 - **The design's mobile section tabs** stay out, per E3's desktop-first decision.
-- **A job load already running when a comparison finishes.**
+- **A job or list load already running when a comparison or search finishes.**
   - **The cause:** with `invalidationBehavior: "immediately"`, RTK Query doesn't re-run a query
-    that's still loading when its tag is invalidated. If that load read the job before the
-    comparison was saved, the analyzer shows the job as it was.
-  - **Today:** it can't happen, because it would need an OpenAI call to finish before a
-    database read.
+    that's still loading when its tag is invalidated. If that load read the job (or the list)
+    before the comparison (or search) was saved, the page shows it as it was.
+  - **Today:** it can't happen for a comparison, because it would need an OpenAI call to
+    finish before a database read, and for a search only if something else reloads the list
+    in the moments before the search finishes.
   - **Once E4's autosave can save the resume while a comparison runs:** handle it there, for
     example by refetching the job once the comparison lands, or by not loading the job while
     its comparison runs.
+- **Better search results (server, its own ticket).** Found in JOB.2's hand check.
+  - **Today:** the search ranks only by the profile and the filters. Its score is how much of
+    the target role the title names, plus the role level, with each company's best match picked
+    first (`pickBest` in `server/src/services/jobSearch.ts`). The role level comes from the title
+    (and, on Lever and Ashby, the board's job type), and location and remote from the boards'
+    location fields. Neither the resume nor the posting's description is used.
+  - **What that shows:**
+    - weak title matches fill the five slots ("Product Counsel, Data Products" for "Data
+      analysis", because of "Data");
+    - roles that ask for experience but don't say "Senior" in the title get through ("2+ years
+      of professional experience" on an entry-level search);
+    - a location with few postings among the employer list's companies returns mostly remote
+      jobs (Baltimore).
+  - **Fixes to consider, still without AI**, so searches stay free and repeatable:
+    - boost jobs whose posting text names the resume's skills;
+    - drop titles that barely match the target role rather than filling every slot, and don't
+      give a company a slot for a weak match;
+    - treat postings that ask for several years of experience as senior;
+    - and, if a location keeps coming back empty, widen the employer list.
+  - **Changes with it:** E2's job search rules and the API reference's description of the
+    search, with server tests on the same fixtures.
 
 ## Decisions log
 
@@ -338,11 +429,12 @@ designs, keeping the AI's order within each kind.
 - **Dialog:** the comparison dialog has no route. It's a native `<dialog>`, built here and shared
   with E5.
 - **Evidence:** labeled from the compared copy of the resume.
-- **Search:** it runs from its button, not on every filter change, because each search is slow
-  and counts against the hourly limit.
+- **Search:** a filter searches as soon as it's chosen (JOB.2 changed this from "only the
+  refresh button searches"); while a search runs, the list and the filters wait, so changes
+  can't pile up slow, rate-limited searches.
 - **Demo data:** hand checks that search or change a resume use Jane, so John's demo data stays
   as seeded.
 - **Log out:** starts fresh. The redirect keeps only the page; an expired session keeps the whole
   address.
-- **Pointers:** buttons show a pointer (`index.css`), since Tailwind 4 leaves them with the
-  default cursor.
+- **Pointers:** buttons and selects show a pointer (`index.css`), since Tailwind 4 leaves them
+  with the default cursor.
