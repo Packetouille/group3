@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 interface PanelProps {
+  id?: string;
   title: string;
   description?: string;
   icon?: ReactNode;
@@ -12,10 +13,11 @@ interface PanelProps {
   className?: string;
 }
 
-export function Panel({ title, description, icon, titleBadge, action, children, className = "" }: PanelProps) {
+export function Panel({ id, title, description, icon, titleBadge, action, children, className = "" }: PanelProps) {
   const titleId = useId();
   return (
     <section
+      id={id}
       aria-labelledby={titleId}
       className={`rounded-2xl border border-line-soft bg-white shadow-xs ${className}`}
     >

@@ -1,5 +1,6 @@
-import type { FitLabel, Job } from "../store/api/jobsApi";
+import type { FitLabel, Job, Requirement, ResumeEvidence } from "../store/api/jobsApi";
 import type { TargetLevel } from "../store/api/profileApi";
+import type { ResumeDocument } from "../store/api/resumeApi";
 
 const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
@@ -26,6 +27,48 @@ export const fitBadge: Record<FitLabel, { text: string; tone: "good" | "warn" | 
   partial: { text: "Partial fit", tone: "warn" },
   insufficient_evidence: { text: "Not enough evidence", tone: "neutral" },
 };
+
+// The order comparisons list requirements in, and each kind's words and badge tone.
+export const assessments = ["demonstrated", "missing", "unverified"] as const;
+export const assessmentBadge: Record<Requirement["assessment"], { text: string; tone: "good" | "bad" | "warn" }> = {
+  demonstrated: { text: "Demonstrated", tone: "good" },
+  missing: { text: "Missing", tone: "bad" },
+  unverified: { text: "Unverified", tone: "warn" },
+};
+
+const sectionText: Record<keyof ResumeDocument, string> = {
+  contact: "Contact",
+  education: "Education",
+  coursework: "Coursework",
+  skills: "Skills",
+  projects: "Projects",
+  experience: "Experience",
+};
+
+// Fields that aren't already part of an item's name.
+const fieldText: Record<string, string> = { technologies: "Technologies", context: "Context", location: "Location" };
+
+function itemName(resume: ResumeDocument, section: keyof ResumeDocument, itemId: string | undefined) {
+  if (section === "contact") return undefined;
+  if (section === "education") {
+    const education = resume.education.find((item) => item.id === itemId);
+    return education && ([education.degree, education.major].filter(Boolean).join(" ") || education.school);
+  }
+  if (section === "experience") {
+    const experience = resume.experience.find((item) => item.id === itemId);
+    return experience && [experience.title, experience.organization].filter(Boolean).join(", ");
+  }
+  return resume[section].find((item) => item.id === itemId)?.name;
+}
+
+/** Where a resume shows a requirement: "Projects → Campus Inventory Tracker → Technologies". */
+export function evidencePath({ section, itemId, bulletId, field, quote }: ResumeEvidence, resume: ResumeDocument) {
+  const name = itemName(resume, section, itemId);
+  // An item that isn't in the resume gets the section alone.
+  const found = section === "contact" || name !== undefined;
+  const detail = bulletId ? `“${quote}”` : field && fieldText[field];
+  return [sectionText[section], name, found && detail].filter(Boolean).join(" → ");
+}
 
 /** "1 note", "2 notes". */
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;

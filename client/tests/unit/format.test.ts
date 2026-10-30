@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
-import { formatWhen, jobWhere } from "../../src/utils/format";
+import type { ResumeEvidence } from "../../src/store/api/jobsApi";
+import type { ResumeDocument } from "../../src/store/api/resumeApi";
+import { evidencePath, formatWhen, jobWhere } from "../../src/utils/format";
 
 // Local times, so the results don't depend on the time zone.
 const now = new Date(2026, 9, 8, 18, 0);
@@ -18,4 +20,90 @@ it("says where a job is, leaving out what the board didn't say", () => {
   expect(jobWhere({ location: null, workplace: "remote" })).toBe("Remote");
   expect(jobWhere({ location: "Towson, MD", workplace: "unknown" })).toBe("Towson, MD");
   expect(jobWhere({ location: null, workplace: "unknown" })).toBe("");
+});
+
+const resume: ResumeDocument = {
+  contact: { fullName: "John Doe", email: "", phone: "", location: "Towson, MD", links: [] },
+  education: [
+    {
+      id: "towson",
+      school: "Towson University",
+      degree: "B.S.",
+      major: "Computer Science",
+      startMonth: null,
+      endMonth: "2027-05",
+      inProgress: true,
+    },
+    { id: "ccbc", school: "CCBC", degree: "", major: "", startMonth: null, endMonth: null, inProgress: false },
+  ],
+  coursework: [{ id: "databases", name: "Database Systems" }],
+  skills: [{ id: "git", name: "Git" }],
+  projects: [
+    {
+      id: "tracker",
+      name: "Campus Inventory Tracker",
+      context: "Class project",
+      startMonth: null,
+      endMonth: null,
+      ongoing: false,
+      technologies: ["React", "SQL"],
+      url: "",
+      bullets: [{ id: "tracker-1", text: "Built an inventory web app for a class project." }],
+    },
+  ],
+  experience: [
+    {
+      id: "help-desk",
+      title: "IT Help Desk Assistant",
+      organization: "Towson University",
+      location: "Towson, MD",
+      startMonth: null,
+      endMonth: null,
+      current: true,
+      bullets: [],
+    },
+    {
+      id: "untitled",
+      title: "",
+      organization: "",
+      location: "",
+      startMonth: null,
+      endMonth: null,
+      current: false,
+      bullets: [{ id: "untitled-1", text: "Answered calls for the front desk." }],
+    },
+  ],
+};
+
+it.each<[ResumeEvidence, string]>([
+  [
+    { section: "projects", itemId: "tracker", field: "technologies", quote: "React" },
+    "Projects → Campus Inventory Tracker → Technologies",
+  ],
+  [
+    { section: "projects", itemId: "tracker", bulletId: "tracker-1", quote: "Built an inventory web app" },
+    "Projects → Campus Inventory Tracker → “Built an inventory web app”",
+  ],
+  [{ section: "skills", itemId: "git", field: "name", quote: "Git" }, "Skills → Git"],
+  [
+    { section: "coursework", itemId: "databases", field: "name", quote: "Database Systems" },
+    "Coursework → Database Systems",
+  ],
+  [
+    { section: "education", itemId: "towson", field: "major", quote: "Computer Science" },
+    "Education → B.S. Computer Science",
+  ],
+  [{ section: "education", itemId: "ccbc", field: "school", quote: "CCBC" }, "Education → CCBC"],
+  [
+    { section: "experience", itemId: "help-desk", field: "location", quote: "Towson, MD" },
+    "Experience → IT Help Desk Assistant, Towson University → Location",
+  ],
+  [{ section: "contact", field: "location", quote: "Towson, MD" }, "Contact → Location"],
+  [{ section: "projects", itemId: "deleted", field: "technologies", quote: "React" }, "Projects"],
+  [
+    { section: "experience", itemId: "untitled", bulletId: "untitled-1", quote: "Answered calls" },
+    "Experience → “Answered calls”",
+  ],
+])("labels evidence %j", (evidence, expected) => {
+  expect(evidencePath(evidence, resume)).toBe(expected);
 });
