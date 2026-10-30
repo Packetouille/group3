@@ -81,10 +81,11 @@ function JobsList({ jobs, selectedId, comparing, onCompare }: JobsListProps) {
             {job.company[0]}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h3 className="font-semibold text-ink">{job.title}</h3>
+            {/* Badges stay top right beside a long title; phones let them wrap below so nothing spills. */}
+            <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
+              <h3 className="min-w-0 font-semibold text-ink">{job.title}</h3>
               {job.latestComparison && (
-                <span className="flex flex-wrap gap-1">
+                <span className="flex flex-wrap gap-1 sm:shrink-0 sm:flex-col sm:items-end">
                   <Badge tone={fitBadge[job.latestComparison.fitLabel].tone}>
                     {fitBadge[job.latestComparison.fitLabel].text}
                   </Badge>

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 const tones = {
-  neutral: "bg-canvas text-muted",
+  // The outline keeps a grey badge visible on a white card.
+  neutral: "bg-canvas text-muted ring-1 ring-line ring-inset",
   brand: "bg-brand-soft text-brand",
   good: "bg-good-soft text-good",
   warn: "bg-warn-soft text-warn",
