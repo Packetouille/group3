@@ -56,6 +56,8 @@ export interface ApiErrorMessage {
 const isFetchBaseQueryError = (error: unknown): error is FetchBaseQueryError =>
   typeof error === "object" && error !== null && "status" in error;
 
+export const isNotFound = (error: unknown) => isFetchBaseQueryError(error) && error.status === 404;
+
 /** What to show for a failed request: the server's message (always safe to show), or a plain one. */
 export function apiErrorMessage(error: unknown): ApiErrorMessage {
   if (isFetchBaseQueryError(error)) {

@@ -7,11 +7,13 @@ import { Spinner } from "../ui/Status";
 
 // For signed-in pages. Nothing inside renders, so no request goes out, until the session and the profile are ready.
 export function ProtectedRoute() {
-  const { status, userId } = useAppSelector((state) => state.auth);
+  const { status, userId, loggedOut } = useAppSelector((state) => state.auth);
   const location = useLocation();
   if (status === "loading") return <FullPage />;
   if (status === "signedOut") {
-    const redirect = new URLSearchParams({ redirect: location.pathname + location.search + location.hash });
+    // After Log out, back to the page itself, without details like the selected job.
+    const from = loggedOut ? location.pathname : location.pathname + location.search + location.hash;
+    const redirect = new URLSearchParams({ redirect: from });
     return <Navigate to={`/?${redirect}`} replace />;
   }
   // A fresh setup for each account.

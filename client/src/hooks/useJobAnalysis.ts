@@ -1,0 +1,57 @@
+import { skipToken } from "@reduxjs/toolkit/query";
+import { useSearchParams } from "react-router";
+import { isNotFound } from "../store/api/baseApi";
+import { useCompareJobMutation, useGetJobQuery } from "../store/api/jobsApi";
+
+export const analyzerId = "resume-analyzer";
+// The server's check (Zod's z.uuid()), so a link it would reject never becomes a request.
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export type JobAnalysis = ReturnType<typeof useJobAnalysis>;
+
+/**
+ * The job picked for the resume analyzer (`?job=` in the address), its saved comparison, and comparing it.
+ * The workspace calls it once for the openings and the analyzer, so they share one comparison.
+ */
+export function useJobAnalysis() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Job IDs are UUIDs; anything else in the address (a mangled link) is the same as none picked.
+  const param = searchParams.get("job");
+  const requestedId = param && uuid.test(param) ? param : null;
+  const job = useGetJobQuery(requestedId ?? skipToken);
+  const [compareJob, comparison] = useCompareJobMutation();
+  // An old link, or another account's job, is the same as none picked.
+  const jobId = isNotFound(job.error) ? null : requestedId;
+  const forThisJob = jobId !== null && comparison.originalArgs === jobId;
+  // A finished comparison reaches the page with the job's refetch; until then, say "comparing" over the old data.
+  const refetching =
+    comparison.isSuccess &&
+    job.currentData !== undefined &&
+    !job.isError &&
+    (job.fulfilledTimeStamp ?? 0) < (comparison.fulfilledTimeStamp ?? 0);
+
+  function compare(id: string) {
+    if (comparison.isLoading) return;
+    setSearchParams(
+      (params) => {
+        params.set("job", id);
+        return params;
+      },
+      { replace: true }
+    );
+    document.getElementById(analyzerId)?.scrollIntoView({ block: "nearest" });
+    void compareJob(id);
+  }
+
+  return {
+    jobId,
+    detail: jobId ? job.currentData : undefined,
+    loadError: jobId && job.isError ? job.error : undefined,
+    retryLoad: job.refetch,
+    // Any job, for the openings' buttons; this job, for the analyzer.
+    anyComparing: comparison.isLoading,
+    comparing: forThisJob && (comparison.isLoading || refetching),
+    compareError: forThisJob && comparison.isError ? comparison.error : undefined,
+    compare,
+  };
+}

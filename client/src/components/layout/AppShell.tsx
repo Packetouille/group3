@@ -5,6 +5,8 @@ import { usePopoverUnder } from "../../hooks/usePopoverUnder";
 import { supabase } from "../../lib/supabase";
 import { useGetReviewQuery } from "../../store/api/notesApi";
 import { useGetMeQuery } from "../../store/api/profileApi";
+import { useAppDispatch } from "../../store/hooks";
+import { logOutStarted } from "../../store/slices/authSlice";
 import { Badge } from "../ui/Badge";
 import { Logo } from "../ui/Logo";
 
@@ -69,9 +71,11 @@ function UserMenu() {
   // ProtectedRoute renders the shell only once the profile has loaded.
   const { data } = useGetMeQuery();
   const name = data?.profile?.displayName ?? "Your account";
+  const dispatch = useAppDispatch();
 
   // The session listener signs the app out, and ProtectedRoute then shows the landing page.
   function logOut() {
+    dispatch(logOutStarted());
     void supabase.auth.signOut({ scope: "local" });
   }
 

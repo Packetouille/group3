@@ -1,4 +1,5 @@
-import { Briefcase, Clock, ExternalLink } from "lucide-react";
+import { ArrowRight, Briefcase, Check, Clock, ExternalLink } from "lucide-react";
+import type { JobAnalysis } from "../../../hooks/useJobAnalysis";
 import { useGetJobsQuery, type JobList } from "../../../store/api/jobsApi";
 import { fitBadge, formatWhen, jobWhere } from "../../../utils/format";
 import { Badge } from "../../ui/Badge";
@@ -6,9 +7,14 @@ import { ErrorState } from "../../ui/ErrorState";
 import { Panel } from "../../ui/Panel";
 import { EmptyState, LoadingLines } from "../../ui/Status";
 
-// Searching, filters, and picking a job to compare come in E6; for now, the latest search's jobs.
-export function OpeningsPanel() {
+interface OpeningsPanelProps {
+  analysis: JobAnalysis;
+}
+
+// Searching and filters come in JOB.2; for now, the latest search's jobs.
+export function OpeningsPanel({ analysis }: OpeningsPanelProps) {
   const { data, isError, error, refetch } = useGetJobsQuery();
+  const { jobId, anyComparing, compare } = analysis;
   const jobs = data?.jobs ?? [];
   return (
     <Panel
@@ -21,7 +27,7 @@ export function OpeningsPanel() {
       {data ? (
         <>
           {jobs.length > 0 ? (
-            <JobsList jobs={jobs} />
+            <JobsList jobs={jobs} selectedId={jobId} comparing={anyComparing} onCompare={compare} />
           ) : data.lastJobSearch ? (
             <EmptyState
               title="No openings matched"
@@ -54,13 +60,20 @@ export function OpeningsPanel() {
 
 interface JobsListProps {
   jobs: JobList["jobs"];
+  selectedId: string | null;
+  // A comparison is running, so the other jobs wait.
+  comparing: boolean;
+  onCompare: (jobId: string) => void;
 }
 
-function JobsList({ jobs }: JobsListProps) {
+function JobsList({ jobs, selectedId, comparing, onCompare }: JobsListProps) {
   return (
     <ul className="space-y-3">
       {jobs.map((job) => (
-        <li key={job.id} className="flex gap-4 rounded-xl border border-line-soft p-4">
+        <li
+          key={job.id}
+          className={`flex gap-4 rounded-xl border p-4 ${job.id === selectedId ? "border-brand/60 bg-brand-soft/40" : "border-line-soft"}`}
+        >
           <span
             aria-hidden
             className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-semibold text-brand"
@@ -80,17 +93,35 @@ function JobsList({ jobs }: JobsListProps) {
               )}
             </div>
             <p className="mt-1 text-sm text-muted">{[job.company, jobWhere(job)].filter(Boolean).join(" · ")}</p>
-            <a
-              href={job.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              // The full name for screen readers, which can't see which job or the new-tab icon.
-              aria-label={`Employer site for ${job.title} (opens in a new tab)`}
-              className="mt-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
-            >
-              Employer site
-              <ExternalLink aria-hidden className="size-3.5" />
-            </a>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <a
+                href={job.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                // The full name for screen readers, which can't see which job or the new-tab icon.
+                aria-label={`Employer site for ${job.title} (opens in a new tab)`}
+                className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+              >
+                Employer site
+                <ExternalLink aria-hidden className="size-3.5" />
+              </a>
+              {job.id === selectedId ? (
+                <span className="flex items-center gap-1 text-sm font-semibold text-brand">
+                  Selected for analysis
+                  <Check aria-hidden className="size-4" />
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={comparing}
+                  onClick={() => onCompare(job.id)}
+                  className="flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Compare resume
+                  <ArrowRight aria-hidden className="size-4" />
+                </button>
+              )}
+            </div>
           </div>
         </li>
       ))}
