@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { makeStore } from "../../src/store";
 import { profileApi } from "../../src/store/api/profileApi";
+import { logOutStarted } from "../../src/store/slices/authSlice";
 import { showToast } from "../../src/store/slices/toastsSlice";
 import { sessionChanged } from "../../src/store/thunks/authThunks";
 import { johnSession } from "../server";
@@ -48,4 +49,14 @@ it("keeps it when the same account's token is refreshed", async () => {
   expect(cached(store)).toEqual(["getMe(undefined)"]);
   expect(store.getState().toasts.items).toHaveLength(1);
   expect(store.getState().auth).toMatchObject({ status: "signedIn", fullName: "John Doe" });
+});
+
+it("remembers that Log out was chosen until the next login", async () => {
+  const store = await johnsStore();
+  store.dispatch(logOutStarted());
+  store.dispatch(sessionChanged(null));
+  expect(store.getState().auth).toEqual({ status: "signedOut", loggedOut: true });
+
+  store.dispatch(sessionChanged(johnSession));
+  expect(store.getState().auth).not.toHaveProperty("loggedOut");
 });

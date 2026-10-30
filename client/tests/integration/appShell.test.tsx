@@ -32,13 +32,13 @@ it("hides the count once nothing waits for review", async () => {
   await vi.waitFor(() => expect(within(nav).getByText(/Review/)).toHaveTextContent(/^Review$/));
 });
 
-it("logs out of this browser and shows the landing page, ready to log back in", async () => {
+it("logs out of this browser and shows the landing page, ready to log back in to a fresh workspace", async () => {
   const { store, user } = renderWithProviders(
     <>
       <App />
       <CurrentUrl />
     </>,
-    { route: "/workspace" }
+    { route: "/workspace?job=left-behind#notes" }
   );
   // What the session listener does when supabase-js signs out.
   supabase.auth.signOut.mockImplementation(async () => {
@@ -53,6 +53,6 @@ it("logs out of this browser and shows the landing page, ready to log back in", 
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   expect(await screen.findByRole("heading", { name: /You’ve done more than you think/ })).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: "Log in" })).toBeChecked();
-  // Logging back in returns to the workspace.
-  expect(currentUrl()).toHaveTextContent("/?redirect=%2Fworkspace");
+  // Logging back in returns to the workspace, without the page's details like the selected job.
+  expect(currentUrl().textContent).toBe("/?redirect=%2Fworkspace");
 });
