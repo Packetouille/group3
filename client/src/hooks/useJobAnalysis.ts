@@ -43,6 +43,17 @@ export function useJobAnalysis() {
     void compareJob(id);
   }
 
+  // After a new search, the picked job is usually no longer in the list.
+  function clear() {
+    setSearchParams(
+      (params) => {
+        params.delete("job");
+        return params;
+      },
+      { replace: true }
+    );
+  }
+
   return {
     jobId,
     detail: jobId ? job.currentData : undefined,
@@ -53,5 +64,6 @@ export function useJobAnalysis() {
     comparing: forThisJob && (comparison.isLoading || refetching),
     compareError: forThisJob && comparison.isError ? comparison.error : undefined,
     compare,
+    clear,
   };
 }

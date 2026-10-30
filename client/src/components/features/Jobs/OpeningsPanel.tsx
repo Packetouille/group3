@@ -1,21 +1,27 @@
-import { ArrowRight, Briefcase, Check, Clock, ExternalLink } from "lucide-react";
+import { ArrowRight, Briefcase, Check, Clock, ExternalLink, LoaderCircle } from "lucide-react";
 import type { JobAnalysis } from "../../../hooks/useJobAnalysis";
+import type { JobSearch } from "../../../hooks/useJobSearch";
 import { useGetJobsQuery, type JobList } from "../../../store/api/jobsApi";
 import { fitBadge, formatWhen, jobWhere } from "../../../utils/format";
 import { Badge } from "../../ui/Badge";
+import { Button } from "../../ui/Button";
 import { ErrorState } from "../../ui/ErrorState";
+import { Notice } from "../../ui/Notice";
 import { Panel } from "../../ui/Panel";
 import { EmptyState, LoadingLines } from "../../ui/Status";
+import { JobFilters } from "./JobFilters";
 
 interface OpeningsPanelProps {
   analysis: JobAnalysis;
+  search: JobSearch;
 }
 
-// Searching and filters come in JOB.2; for now, the latest search's jobs.
-export function OpeningsPanel({ analysis }: OpeningsPanelProps) {
+// The latest search's jobs, with its filters; a search and a comparison wait for each other.
+export function OpeningsPanel({ analysis, search }: OpeningsPanelProps) {
   const { data, isError, error, refetch } = useGetJobsQuery();
   const { jobId, anyComparing, compare } = analysis;
   const jobs = data?.jobs ?? [];
+  const busy = search.searching || anyComparing;
   return (
     <Panel
       title="Openings to explore"
@@ -26,19 +32,39 @@ export function OpeningsPanel({ analysis }: OpeningsPanelProps) {
     >
       {data ? (
         <>
-          {jobs.length > 0 ? (
-            <JobsList jobs={jobs} selectedId={jobId} comparing={anyComparing} onCompare={compare} />
-          ) : data.lastJobSearch ? (
-            <EmptyState
-              title="No openings matched"
-              description="The last search found nothing that fits. A new search may find more."
-            />
+          <JobFilters search={search} disabled={busy} />
+          {search.searching ? (
+            <p role="status" className="mb-4 flex items-center gap-2 text-sm text-muted">
+              <LoaderCircle aria-hidden className="size-4 animate-spin text-brand" />
+              Searching job boards… This can take a few seconds.
+            </p>
+          ) : search.error ? (
+            <Notice error={search.error} disabled={anyComparing} onAction={() => void search.search()} />
           ) : (
-            <EmptyState
-              title="No openings yet"
-              description="A job search finds openings that fit what you’re looking for."
-            />
+            // A failed refresh keeps the list it had; say so, since it may be out of date.
+            isError && <Notice error={error} onAction={() => void refetch()} />
           )}
+          {/* The list being replaced can't be used while the search runs. */}
+          <div inert={search.searching} className={search.searching ? "opacity-50" : undefined}>
+            {jobs.length > 0 ? (
+              <JobsList jobs={jobs} selectedId={jobId} comparing={anyComparing} onCompare={compare} />
+            ) : data.lastJobSearch ? (
+              <EmptyState
+                title="No openings matched"
+                description="Try another location or role level, or include remote jobs."
+              />
+            ) : (
+              <EmptyState
+                title="No openings yet"
+                description="A job search finds openings that fit what you’re looking for."
+                action={
+                  <Button busy={search.searching} disabled={anyComparing} onClick={() => void search.search()}>
+                    Find openings
+                  </Button>
+                }
+              />
+            )}
+          </div>
           {data.lastJobSearch && (
             <p className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-4 text-xs text-muted">
               <span className="flex items-center gap-2">
