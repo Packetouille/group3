@@ -348,6 +348,16 @@ designs, keeping the AI's order within each kind.
       compact chip;
     - a failed reload of the list, even right after a successful search, shows its message
       with Retry above the kept list.
+  - from the PR review:
+    - the analyzer's Retry after a failed first comparison waits for a search, like its other
+      buttons (`ErrorState` takes `retryDisabled`);
+    - popovers follow their button while the page scrolls or the window resizes, replacing
+      UI.3's close on resize. The location chip sits mid-page, and a popover pinned to the
+      window can't be scrolled into view, so one opened near the bottom of a short window is
+      reached by scrolling; closing on scroll would strand it. The user menu, in the sticky
+      header, behaves the same as before;
+    - kept as is: "Searching job boards…" also shows while retrying a failed reload right after
+      a search, since the search's results still haven't arrived.
 - [x] Tests (`jobSearch.test.tsx`, and the popover hook's left edge in `usePopoverUnder.test.tsx`):
   - the filters start from the latest search, or from the profile before the first one;
   - changing the role level searches at once with all the filters; while it runs, the list is

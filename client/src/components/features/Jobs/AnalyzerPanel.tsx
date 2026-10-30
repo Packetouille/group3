@@ -58,7 +58,7 @@ export function AnalyzerPanel({ analysis, searching }: AnalyzerPanelProps) {
             <ComparisonDialog ref={dialogRef} job={detail.job} comparison={detail.comparison} />
           </>
         ) : compareError ? (
-          <ErrorState error={compareError} onRetry={() => compare(detail.job.id)} />
+          <ErrorState error={compareError} onRetry={() => compare(detail.job.id)} retryDisabled={busy} />
         ) : loadError ? (
           <ErrorState error={loadError} onRetry={retryLoad} />
         ) : (
@@ -92,7 +92,7 @@ interface ResultProps {
   // A failed attempt to compare again, or to refresh the job.
   compareError: unknown;
   loadError: unknown;
-  // Another comparison is running.
+  // A comparison or a search is running.
   busy: boolean;
   onCompare: () => void;
   onRetryLoad: () => void;

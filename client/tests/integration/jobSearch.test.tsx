@@ -277,6 +277,21 @@ it("says when a search found nothing", async () => {
   ).toBeInTheDocument();
 });
 
+it("keeps the analyzer's Retry waiting while a search runs", async () => {
+  const answer = held();
+  serveJobs(searchedWith(usAndRemote), [stripe], answer.response);
+  server.use(http.post("/api/jobs/:id/comparison", () => failure(503, "AI is not configured"), { once: true }));
+  const { user } = await openWorkspace(`/workspace?job=${acme.id}`);
+  const analyzer = screen.getByRole("region", { name: "Resume analyzer" });
+  await user.click(await within(analyzer).findByRole("button", { name: "Compare" }));
+  await within(analyzer).findByRole("button", { name: "Retry" });
+
+  await user.selectOptions(roleLevel(), "entry_level");
+  expect(within(analyzer).getByRole("button", { name: "Retry" })).toBeDisabled();
+  answer.release();
+  expect(await within(analyzer).findByText("Pick a job to compare")).toBeInTheDocument();
+});
+
 it("waits for a running comparison before searching", async () => {
   serveJobs(searchedWith(usAndRemote));
   const answer = held();
