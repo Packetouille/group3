@@ -1,6 +1,8 @@
 import type { FitLabel, Job, Requirement, ResumeEvidence } from "../store/api/jobsApi";
+import type { NoteCategory } from "../store/api/notesApi";
 import type { TargetLevel } from "../store/api/profileApi";
 import type { ResumeDocument } from "../store/api/resumeApi";
+import type { SuggestionChange } from "../store/api/suggestionsApi";
 
 const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
@@ -36,7 +38,7 @@ export const assessmentBadge: Record<Requirement["assessment"], { text: string; 
   unverified: { text: "Unverified", tone: "warn" },
 };
 
-const sectionText: Record<keyof ResumeDocument, string> = {
+export const sectionText: Record<keyof ResumeDocument, string> = {
   contact: "Contact",
   education: "Education",
   coursework: "Coursework",
@@ -94,3 +96,89 @@ const workplaceText: Record<Job["workplace"], string | null> = {
 /** "Baltimore, MD · Hybrid", leaving out what the job board didn't say. */
 export const jobWhere = (job: Pick<Job, "location" | "workplace">) =>
   [job.location, workplaceText[job.workplace]].filter(Boolean).join(" · ");
+
+export const noteKinds: Record<NoteCategory, string> = {
+  project: "Project",
+  course: "Course",
+  work: "Work",
+  other: "Other",
+};
+
+export const noteKindOptions = (Object.keys(noteKinds) as NoteCategory[]).map((value) => ({
+  value,
+  label: noteKinds[value],
+}));
+
+// Every text field a suggestion can change.
+const changedFieldText: Record<string, string> = {
+  ...fieldText,
+  name: "Name",
+  title: "Title",
+  organization: "Organization",
+  school: "School",
+  degree: "Degree",
+  major: "Major",
+};
+
+type ListSection = Exclude<keyof ResumeDocument, "contact">;
+const newItemText: Record<ListSection, string> = {
+  education: "school",
+  coursework: "course",
+  skills: "skill",
+  projects: "project",
+  experience: "job",
+};
+
+/** What a suggestion does: "Rewrite a bullet", "Update the context", "Add a skill". */
+export function changeText(change: SuggestionChange) {
+  switch (change.operation) {
+    case "replace_bullet":
+      return "Rewrite a bullet";
+    case "append_bullet":
+      return "Add a bullet";
+    case "set_field":
+      return `Update the ${(changedFieldText[change.target.field] ?? change.target.field).toLowerCase()}`;
+    case "add_item":
+      return `Add a ${newItemText[change.target.section]}`;
+  }
+}
+
+/** Where a suggestion changes the resume: ["Projects", "Campus Inventory Tracker", "Bullet 1"]. */
+export function changePlace(change: SuggestionChange, resume: ResumeDocument): string[] {
+  const section = sectionText[change.target.section];
+  if (change.operation === "add_item") return [section, `New ${newItemText[change.target.section]}`];
+  if (change.target.section === "contact")
+    return [section, changedFieldText[change.target.field] ?? change.target.field];
+  const name = itemName(resume, change.target.section, change.target.itemId);
+  // An item that isn't in the resume anymore gets the section alone.
+  if (name === undefined) return [section];
+  let detail: string | undefined;
+  if (change.operation === "set_field") detail = changedFieldText[change.target.field] ?? change.target.field;
+  else if (change.operation === "append_bullet") detail = "New bullet";
+  else {
+    const { bullets } = resume[change.target.section].find((item) => item.id === change.target.itemId)!;
+    const index = bullets.findIndex((bullet) => bullet.id === change.target.bulletId);
+    detail = index < 0 ? undefined : `Bullet ${index + 1}`;
+  }
+  return [section, name, detail].filter((part): part is string => !!part);
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+/** The text a suggestion replaces (null for an addition) and the text it proposes. */
+export function changeTexts(change: SuggestionChange): { current: string | null; proposed: string } {
+  switch (change.operation) {
+    case "replace_bullet":
+      return { current: change.beforeValue, proposed: change.proposedValue };
+    case "append_bullet":
+      return { current: null, proposed: change.proposedValue.text };
+    case "set_field":
+      return { current: text(change.beforeValue) || null, proposed: text(change.proposedValue) };
+    case "add_item":
+      return { current: null, proposed: text((change.proposedValue as { name?: unknown } | null)?.name) };
+  }
+}
+
+/** Whether the person can accept their own wording: an added item has more than one field, except a skill or course. */
+export const canEdit = (change: SuggestionChange) =>
+  change.operation !== "add_item" || change.target.section === "skills" || change.target.section === "coursework";
