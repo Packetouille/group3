@@ -5,11 +5,19 @@ import App from "../../src/App";
 import { notesApi } from "../../src/store/api/notesApi";
 import { sessionChanged } from "../../src/store/thunks/authThunks";
 import { CurrentUrl, currentUrl, renderWithProviders } from "../render";
-import { emptyReview, server } from "../server";
+import { emptyReview, johnsNote, johnsSuggestion, server } from "../server";
 import { supabase } from "../supabase";
 
-it("shows the user's name, the current page, and how many items wait for review", async () => {
-  server.use(http.get("/api/review", () => HttpResponse.json({ success: true, data: { ...emptyReview, count: 2 } })));
+// Two suggestions wait; until NOTE.2, the question beside them isn't counted.
+const review = {
+  ...emptyReview,
+  count: 3,
+  suggestions: [johnsSuggestion, { ...johnsSuggestion, id: "1f2e3d4c-5b6a-4798-8a9b-0c1d2e3f4a5b" }],
+  questions: [johnsNote],
+};
+
+it("shows the user's name, the current page, and how many suggestions wait for review", async () => {
+  server.use(http.get("/api/review", () => HttpResponse.json({ success: true, data: review })));
   renderWithProviders(<App />, { route: "/workspace" });
 
   expect(await screen.findByRole("button", { name: "John Doe" })).toBeInTheDocument();
@@ -20,7 +28,7 @@ it("shows the user's name, the current page, and how many items wait for review"
 
 it("hides the count once nothing waits for review", async () => {
   server.use(
-    http.get("/api/review", () => HttpResponse.json({ success: true, data: { ...emptyReview, count: 2 } }), {
+    http.get("/api/review", () => HttpResponse.json({ success: true, data: review }), {
       once: true,
     })
   );

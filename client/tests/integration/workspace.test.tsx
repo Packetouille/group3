@@ -6,7 +6,7 @@ import type { JobList } from "../../src/store/api/jobsApi";
 import type { Review } from "../../src/store/api/notesApi";
 import { resumeApi, type Resume } from "../../src/store/api/resumeApi";
 import { renderWithProviders } from "../render";
-import { emptyResume, emptyReview, profile, server } from "../server";
+import { emptyResume, emptyReview, johnsNote, johnsSuggestion, profile, server } from "../server";
 
 const ok = (data: unknown) => HttpResponse.json({ success: true, data });
 // Today at 2:14 PM in the test's time zone.
@@ -18,7 +18,7 @@ const johnsResume = (): Resume => ({
   savedAt: todayAt214(),
 });
 
-const johnsReview = { ...emptyReview, count: 2, suggestions: [{}], questions: [{}] } as unknown as Review;
+const johnsReview: Review = { ...emptyReview, count: 2, suggestions: [johnsSuggestion], questions: [johnsNote] };
 
 const job = (id: string, fields: Partial<JobList["jobs"][number]>): JobList["jobs"][number] => ({
   id,
