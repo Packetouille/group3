@@ -61,8 +61,9 @@ can answer the AI's one follow-up question, or skip it.
 **One click saves the note, then asks the AI.** "Suggest updates" calls `POST /api/notes`,
 then `POST /api/notes/:id/suggestions`.
 - The note is saved before the AI is asked, so a failed AI call never loses what was written.
-- While it runs, the button shows a spinner, the text can't change, and a line says "Reading
-  your note… this takes a few seconds."
+- Once saved, the text clears and the note shows under "Waiting for suggestions" with
+  "Reading your note… this takes a few seconds." Until the review reloads without it, the
+  button shows a spinner and the text box can't change.
 - The kind (Project, Course, Work, Other) uses SegmentedControl. Project is the default, as in
   the design.
 - The text box's hint asks for what makes good suggestions: what was built, the tools, and
@@ -72,17 +73,18 @@ then `POST /api/notes/:id/suggestions`.
 
 | Outcome | What the person sees |
 | --- | --- |
-| Suggestions came back | The text clears and the review opens at the first new suggestion |
-| Nothing passed the server's checks | The text clears, with "No changes to suggest from that note. Try naming what you built and the tools you used." |
+| Suggestions came back | The review opens at the first new suggestion, loading until the review reloads with it |
+| Nothing passed the server's checks | "No changes to suggest from that note. Try naming what you built and the tools you used.", or, when the AI asked a question instead, "No changes to suggest yet. There's a follow-up question about your note." |
 | Saving failed | The text stays, with the error and Retry |
-| The AI failed | The note is already saved, so it moves to "Waiting for suggestions", with the error and Try again |
+| The AI failed | The note stays under "Waiting for suggestions", with the error and Try again |
 
 **Notes waiting for suggestions** (`waitingNotes`) are listed under the composer: the start
-of the note, when it was written, and Try again. This covers a failed AI call now and notes
-left from an earlier session. A failure shows on its note, not in a second place.
+of the note, its kind and when it was written, and "Get suggestions" ("Try again" after a
+failure). This covers the note being read now, a failed AI call, and notes left from an
+earlier session. A failure shows on its note, not in a second place.
 
 **One AI request at a time.** While suggestions are being generated, "Suggest updates" and
-every Try again wait, like comparing and searching in E6. Each call costs money and counts
+every "Get suggestions" wait, like comparing and searching in E6. Each call costs money and counts
 against the hourly limit.
 
 **The review dialog lives in the app shell.** The header's "Review" and the panel's "Review
@@ -91,6 +93,13 @@ N →" both open it, and so does a generation that returns suggestions.
   context. There's no route, no address change, and no new slice.
 - "Review N →" shows in the panel only when something is waiting. The header's button always
   opens the dialog, which says when nothing is waiting.
+- **N is what the dialog lists.** Until NOTE.2, that's the pending suggestions, not the
+  server's `count`, which adds open questions: the hand check showed "Review 2" over "You're all
+  caught up" when two notes had questions. NOTE.2 goes back to `count`.
+- **Suggestions that arrive while it's open** (a generation finishing during a review) join the
+  list; what's shown, and any edit in progress, stays.
+- **A failed reload** shows its message and Retry above what loaded before. Without it, a
+  generation whose reload failed would quietly show an older suggestion.
 
 **The review shows one suggestion at a time** (design 03).
 - **Left column:** "From your update", the source note with its kind and time ("Project note ·
@@ -112,12 +121,14 @@ N →" both open it, and so does a generation that returns suggestions.
 - **Edit:** the suggested update becomes a text box (1 to 1,000 characters) with Cancel and
   "Save my version", which sends `editedText`. Text left unchanged is a plain accept.
 - **Dismiss:** the next suggestion, with no toast.
-- **The order:** the server's, oldest first. After a decision the next entry is selected; the
-  decided one leaves the list as soon as the review reloads.
+- **The order:** the server's, oldest first. After a decision the next entry is selected, and
+  the decided one leaves the list at once, without waiting for the review to reload. While a
+  decision is saved, the list waits too, so the next entry isn't chosen from under a pick.
 - **When nothing's left:** "You're all caught up" and "Back to workspace".
 - **A failed decision** shows the server's message above the actions, such as "That part of
-  your resume changed after the suggestion was made…". Accepting refreshes the resume either
-  way, and Dismiss is the way out.
+  your resume changed after the suggestion was made…", while that suggestion is shown.
+  Accepting refreshes the resume either way (RTK Query invalidates on an error response too),
+  and Dismiss is the way out.
 
 **Follow-up questions (NOTE.2)** appear in the same list after the suggestions, as "Add a
 little more detail · {kind} · Follow-up question".
@@ -125,9 +136,12 @@ little more detail · {kind} · Follow-up question".
 - Answering saves the answer as a new note of the same kind, then generates suggestions from
   it, which join the list and are selected. A failed generation leaves the answer waiting in
   the panel, like any note.
-- Until NOTE.2, the panel keeps the line "1 question to answer".
+- Until NOTE.2, the panel keeps the line "1 question to answer", and questions aren't counted
+  in "Review N".
 
-**Phones:** the dialog's columns stack; nothing scrolls sideways at 375px.
+**Phones:** the dialog's columns stack, with the suggestion and its actions first and the
+note and list after; nothing scrolls sideways at 375px. Long words, like an address in a note,
+wrap instead of widening the dialog.
 
 ## Tickets
 
@@ -138,33 +152,61 @@ little more detail · {kind} · Follow-up question".
 
 ### NOTE.1 The composer and the review
 
-- [ ] `components/ui/TextArea.tsx`, like TextField (a label, a hint, an error); E4 can reuse it.
-- [ ] `components/ui/Dialog.tsx`: a wide size, and a body without padding, for two columns.
-- [ ] Helpers in `utils/format.ts`:
+- [x] `components/ui/TextArea.tsx`, like TextField (a label, a hint, an error); E4 can reuse it.
+- [x] `components/ui/Dialog.tsx`: a wide size, and a body without padding, for two columns.
+      `Notice` takes no action when there's nothing to retry.
+- [x] Helpers in `utils/format.ts`:
   - each note kind's words ("Project note");
   - each change's words ("Rewrite a bullet", "Add a bullet", "Update the context", "Add a
     skill", "Add a course");
   - where a suggestion goes in the resume, reusing the analyzer's item names and field labels;
   - the current and suggested text of each kind of change.
-- [ ] `hooks/useNoteComposer.ts`: the draft, its kind, and its check; saving then generating;
-      generating for a waiting note; one request at a time.
-- [ ] `hooks/useReview.ts`: the dialog, the selected entry, and accept, edit, and dismiss.
-- [ ] Updates panel (design 02): "Review N →", the composer, "Waiting for suggestions", and the
+- [x] `hooks/useNoteComposer.ts`: the draft, its kind, and its check; saving then generating;
+      generating for a waiting note; one request at a time, until the review reloads.
+- [x] `hooks/useReview.ts`: the dialog, the selected entry, and accept, edit, and dismiss; the
+      shell passes its `open` to the page (`useOpenReview`).
+- [x] Updates panel (design 02): "Review N →", the composer, "Waiting for suggestions", and the
       outcomes above.
-- [ ] Review dialog (design 03), in the app shell; the header's "Review N" becomes a button that
+- [x] Review dialog (design 03), in the app shell; the header's "Review N" becomes a button that
       opens it.
-- [ ] Tests:
+- [x] Tests:
   - unit: where a suggestion goes, for each kind of change and for an item that's gone;
   - `notes.test.tsx`: save then generate, with held responses for the moments between; the
     review opening at the new suggestion; nothing came back; a failed save keeps the text; a
     failed generation moves the note to the waiting list; Try again; one request at a time;
   - `review.test.tsx`: opening from the panel and the header; selecting an entry; accept,
     edit, and dismiss with their exact request bodies; the toast and the next entry; a 409's
-    message; all caught up; loading and a failed load.
-- [ ] Broken on purpose for each non-trivial rule, with a harmless change as a control.
-- [ ] Checked in headless Chrome with sample data, at 1600px and 375px.
-- [ ] Checked by hand, as Jane or Alex: it calls OpenAI and changes the resume, so John's demo
-      data stays as seeded.
+    message; all caught up; loading and a failed load; the list waiting during a decision;
+  - after the code review: a generation finishing while the review is open (the edit stays) and
+    a failed reload after one (its message, then Retry).
+- [x] Broken on purpose, each caught by a test, with a harmless change as a control: hiding a
+      decided suggestion, loading until a new one arrives, reading until the review reloads,
+      one request at a time, an unchanged edit, an error shown only on its suggestion, trimming
+      the note, an item that's gone, opening at the new suggestion, the next entry after a
+      decision, and after the code review: leaving an open review alone, the list waiting
+      during a decision, a failed reload's message, and counting only listed suggestions.
+- [x] Checked in headless Chrome with sample data (the API answered by the script), at 1600px
+      and 375px: the panel, saving as a course, the reading state, the review opening at the
+      new suggestion, where it goes, two columns in a 1024px dialog with the page held still,
+      Edit focusing the text box, accept with its toast and the next suggestion, Escape, the
+      header's Review, focus on the dialog, a long address in a note wrapping (this check fails
+      without the fix), and on a phone the stacked columns, the line between them, and nothing
+      scrolling sideways (19 checks).
+- [x] Code review: fixed a generation that finished during a review moving the selection and
+      dropping an edit, entries switchable mid-decision, a failed reload showing nothing, long
+      words widening the dialog, and the phone divider on the wrong edge. One race is left for
+      later (below).
+- [x] Checked by hand (November 9) on a test account with a sample resume saved through Postman,
+      since Alex is now the demo account:
+  - four notes (a project, a job, a course, another project) each gave one or two suggestions,
+    quoting the note, with nothing invented; a vague note gave "No changes to suggest";
+  - five accepts and one edited accept each landed where "Where it goes" said (new bullets on
+    the right project or job, a skill, a course), one resume version per accept, with the edit
+    saved word for word;
+  - Edit, Cancel, the empty-edit message, Dismiss, all caught up, the four ways to close, the
+    page held still, focus rings, and the phone layout at 375px.
+  - Found along the way: an early run as John added a test note and suggestion to his demo data,
+    and his openings were already replaced in E3; re-seeding John and Jane restores both.
 
 ### NOTE.2 Follow-up questions
 
@@ -178,6 +220,17 @@ little more detail · {kind} · Follow-up question".
 - **For E4's editor:** save before the review opens, so accepting doesn't overwrite unsaved
   typing (E2's rule), and reload when a suggestion is accepted (the `Resume` tag does this).
 - **The "1 suggestion" chip** on a resume field (design 02) comes with the editor.
+- **A review reload already running when a note, generation, or decision finishes.** The same
+  race as E6's "Later": with `invalidationBehavior: "immediately"`, RTK Query doesn't re-run a
+  query that's still loading, so the later change's reload is dropped and the earlier one may
+  have read the review before it.
+  - **When:** a generation finishing within a decision's reload, or two decisions faster than
+    one reload. Rare by hand, since the second request has to finish before the first reload.
+  - **What shows:** the count (and, for a generation, its suggestions) stays out of date until
+    the next change; "Get suggestions" then returns the saved result without an OpenAI call.
+  - **Fix once, for both epics:** re-invalidate a tag after the query that was loading settles
+    (a few lines in the store), rather than RTK's `"delayed"`, which would also wait for every
+    60-second AI call.
 
 ## Decisions log
 
@@ -186,3 +239,4 @@ little more detail · {kind} · Follow-up question".
 - **One AI request at a time** across the composer and Try again.
 - **Dialog:** in the app shell, opened through the outlet context; no route.
 - **Wording:** "No new numbers or names added", which is what the server checks.
+- **Count:** "Review N" counts what the dialog lists; until NOTE.2, suggestions only.
