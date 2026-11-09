@@ -74,8 +74,8 @@ it("shows John's resume, updates, and openings, with the analyzer waiting for a 
   expect(within(resume).getByText(/Saved today at 2:14\sPM/)).toBeInTheDocument();
 
   const updates = panel("What’s new with you?");
-  expect(await within(updates).findByText("2 to review")).toBeInTheDocument();
-  expect(within(updates).getByText("1 suggestion to review")).toBeInTheDocument();
+  expect(await within(updates).findByRole("button", { name: "Review 1" })).toBeInTheDocument();
+  expect(within(updates).getByRole("textbox", { name: "What’s new?" })).toBeInTheDocument();
   expect(within(updates).getByText("1 question to answer")).toBeInTheDocument();
 
   const openings = panel("Openings to explore");
@@ -109,13 +109,15 @@ it("shows a new account's empty states", async () => {
   expect(await screen.findByRole("heading", { name: "Let’s build your next chapter, Sam." })).toBeInTheDocument();
   expect(screen.queryByText("Looking for")).not.toBeInTheDocument();
   expect(await within(panel("Your resume")).findByText("Your resume is empty")).toBeInTheDocument();
-  expect(await within(panel("What’s new with you?")).findByText("Nothing waiting for review")).toBeInTheDocument();
   expect(await within(panel("Openings to explore")).findByText("No openings yet")).toBeInTheDocument();
+  const updates = panel("What’s new with you?");
+  expect(within(updates).getByRole("textbox", { name: "What’s new?" })).toHaveValue("");
+  expect(within(updates).queryByRole("button", { name: /^Review/ })).not.toBeInTheDocument();
+  expect(within(updates).queryByText("Waiting for suggestions")).not.toBeInTheDocument();
 });
 
 it.each([
   ["Your resume", "/api/resume", () => johnsResume(), "John Doe"],
-  ["What’s new with you?", "/api/review", () => johnsReview, "1 suggestion to review"],
   ["Openings to explore", "/api/jobs", () => johnsJobs(), "Junior Web Developer"],
 ])("shows the %s panel's error with Retry, which shows it loading, then loads it", async (name, path, data, loaded) => {
   let answer = () => {};
@@ -139,14 +141,15 @@ it.each([
   expect(await within(panel(name)).findByText(loaded)).toBeInTheDocument();
 });
 
-it("says each panel is loading until its data arrives", async () => {
+it("says each panel is loading until its data arrives, while a note can already be written", async () => {
   const never = () => new Promise<Response>(() => {});
   server.use(http.get("/api/resume", never), http.get("/api/review", never), http.get("/api/jobs", never));
   renderWithProviders(<App />, { route: "/workspace" });
   await screen.findByRole("heading", { name: /Let’s build your next chapter/ });
 
   expect(within(panel("Your resume")).getByRole("status")).toHaveTextContent("Loading your resume");
-  expect(within(panel("What’s new with you?")).getByRole("status")).toHaveTextContent("Loading your updates");
+  // Writing a note doesn't wait for what's already waiting.
+  expect(within(panel("What’s new with you?")).getByRole("textbox", { name: "What’s new?" })).toBeEnabled();
   expect(within(panel("Openings to explore")).getByRole("status")).toHaveTextContent("Loading your openings");
 });
 
@@ -175,15 +178,32 @@ it("keeps a panel's data when a later refresh fails", async () => {
   expect(within(panel("Your resume")).queryByRole("alert")).not.toBeInTheDocument();
 });
 
-it.each([
-  [{ count: 1, questions: [{}] }, "1 question to answer"],
-  [{ count: 0, waitingNotes: [{}, {}] }, "2 notes still waiting for suggestions"],
-])("shows what's waiting even with no suggestions: %j", async (waiting, text) => {
-  server.use(http.get("/api/review", () => ok({ ...emptyReview, ...waiting })));
+it("shows the updates panel's error with Retry, then what's waiting", async () => {
+  server.use(
+    http.get(
+      "/api/review",
+      () => HttpResponse.json({ success: false, error: "Bad Gateway", message: "Try again soon." }, { status: 502 }),
+      { once: true }
+    ),
+    http.get("/api/review", () => ok(johnsReview))
+  );
+  const { user } = renderWithProviders(<App />, { route: "/workspace" });
+  const updates = await screen.findByRole("region", { name: "What’s new with you?" });
+
+  expect(await within(updates).findByRole("alert")).toHaveTextContent("Try again soon.");
+  await user.click(within(updates).getByRole("button", { name: "Retry" }));
+  expect(await within(updates).findByRole("button", { name: "Review 1" })).toBeInTheDocument();
+  expect(within(updates).queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("says how many questions wait, without counting them for the review until it lists them", async () => {
+  server.use(http.get("/api/review", () => ok({ ...emptyReview, count: 1, questions: [johnsNote] })));
   renderWithProviders(<App />, { route: "/workspace" });
   const updates = await screen.findByRole("region", { name: "What’s new with you?" });
-  expect(await within(updates).findByText(text)).toBeInTheDocument();
-  expect(within(updates).queryByText("Nothing waiting for review")).not.toBeInTheDocument();
+  expect(await within(updates).findByText("1 question to answer")).toBeInTheDocument();
+  expect(within(updates).queryByRole("button", { name: /^Review/ })).not.toBeInTheDocument();
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  expect(within(nav).getByRole("button", { name: "Review" })).toBeInTheDocument();
 });
 
 it("says when a search found nothing, and when it ran", async () => {

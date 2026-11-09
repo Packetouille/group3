@@ -118,6 +118,22 @@ it("opens from the header and shows a suggestion beside the note it came from", 
   ).toBeInTheDocument();
 });
 
+it("opens from the panel, and shows the suggestion that's picked", async () => {
+  serveReview();
+  const { user } = renderWithProviders(<App />, { route: "/workspace" });
+  const updates = await screen.findByRole("region", { name: "What’s new with you?" });
+  await user.click(await within(updates).findByRole("button", { name: "Review 2" }));
+  await screen.findByRole("dialog", { name: reviewName });
+
+  await user.click(entries()[1]);
+  expect(within(dialog()).getByRole("button", { current: true })).toHaveTextContent("Add a skill you used");
+  expect(within(dialog()).getByRole("heading", { name: "Add a skill you used" })).toBeInTheDocument();
+  expect(within(dialog()).getByText("Not on your resume yet.")).toBeInTheDocument();
+  expect(within(dialog()).getByText("SQL")).toBeInTheDocument();
+  const place = within(dialog()).getByRole("navigation", { name: "Where it goes" });
+  expect(place).toHaveTextContent("SkillsNew skill");
+});
+
 it("accepts a suggestion, says so, and shows the next one, until all are reviewed", async () => {
   const { accepted } = serveReview();
   const { user } = await openReview();
