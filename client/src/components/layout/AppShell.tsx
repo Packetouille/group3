@@ -2,16 +2,18 @@ import { ChevronDown, LayoutGrid, LogOut, ShieldCheck, User } from "lucide-react
 import { useId } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { usePopoverUnder } from "../../hooks/usePopoverUnder";
+import { useReview, type OpenReview } from "../../hooks/useReview";
 import { supabase } from "../../lib/supabase";
-import { useGetReviewQuery } from "../../store/api/notesApi";
 import { useGetMeQuery } from "../../store/api/profileApi";
 import { useAppDispatch } from "../../store/hooks";
 import { logOutStarted } from "../../store/slices/authSlice";
+import { ReviewDialog } from "../features/Updates/ReviewDialog";
 import { Badge } from "../ui/Badge";
 import { Logo } from "../ui/Logo";
 
-// The signed-in layout: the header, then the route's page.
+// The signed-in layout: the header, then the route's page. The review opens from both, so it lives here.
 export function AppShell() {
+  const review = useReview();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 border-b border-line-soft bg-white">
@@ -30,30 +32,26 @@ export function AppShell() {
               <LayoutGrid aria-hidden className="size-4" />
               Workspace
             </NavLink>
-            <ReviewCount />
+            <button
+              type="button"
+              onClick={() => review.open()}
+              className="flex items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+            >
+              Review {review.count > 0 && <Badge tone="brand">{review.count}</Badge>}
+            </button>
           </nav>
           <UserMenu />
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-        <Outlet />
+        <Outlet context={review.open satisfies OpenReview} />
       </main>
+      <ReviewDialog review={review} />
       <footer className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 pb-8 text-xs text-muted sm:px-6">
         <ShieldCheck aria-hidden className="size-4 shrink-0" />
         Built around your experience. Nothing added without your approval.
       </footer>
     </div>
-  );
-}
-
-// Suggestions and questions waiting for review. E5 makes this open the review dialog.
-function ReviewCount() {
-  const { data } = useGetReviewQuery();
-  return (
-    <span className="flex items-center gap-2 text-sm font-medium text-muted">
-      Review
-      {!!data?.count && <Badge tone="brand">{data.count}</Badge>}
-    </span>
   );
 }
 

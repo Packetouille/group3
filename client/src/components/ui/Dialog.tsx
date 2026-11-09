@@ -10,11 +10,13 @@ interface DialogProps {
   description?: ReactNode;
   // A bar under the body, for sources and notes.
   footer?: ReactNode;
+  // For two columns: a wider dialog whose body leaves the padding to them.
+  wide?: boolean;
   children: ReactNode;
 }
 
 // A native modal dialog, opened with useDialog. Escape, the X, and a click outside (where supported) close it.
-export function Dialog({ ref, eyebrow, title, description, footer, children }: DialogProps) {
+export function Dialog({ ref, eyebrow, title, description, footer, wide = false, children }: DialogProps) {
   const titleId = useId();
   return (
     <dialog
@@ -22,7 +24,7 @@ export function Dialog({ ref, eyebrow, title, description, footer, children }: D
       aria-labelledby={titleId}
       closedby="any"
       tabIndex={-1}
-      className="m-auto outline-none max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl flex-col rounded-2xl bg-white text-ink shadow-xl backdrop:bg-ink/40 backdrop:backdrop-blur-xs open:flex motion-safe:transition-opacity motion-safe:starting:open:opacity-0"
+      className={`m-auto outline-none max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col rounded-2xl bg-white text-ink shadow-xl backdrop:bg-ink/40 backdrop:backdrop-blur-xs open:flex motion-safe:transition-opacity motion-safe:starting:open:opacity-0 ${wide ? "max-w-5xl" : "max-w-3xl"}`}
     >
       <header className="flex items-start justify-between gap-4 border-b border-line-soft px-6 pt-6 pb-5 sm:px-8">
         <div className="min-w-0">
@@ -42,7 +44,7 @@ export function Dialog({ ref, eyebrow, title, description, footer, children }: D
           </IconButton>
         </form>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8">{children}</div>
+      <div className={`min-h-0 flex-1 overflow-y-auto ${wide ? "" : "px-6 py-6 sm:px-8"}`}>{children}</div>
       {footer && (
         <footer className="border-t border-line-soft bg-canvas px-6 py-4 text-sm text-muted sm:px-8">{footer}</footer>
       )}

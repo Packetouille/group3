@@ -1,7 +1,17 @@
 import { expect, it } from "vitest";
 import type { ResumeEvidence } from "../../src/store/api/jobsApi";
 import type { ResumeDocument } from "../../src/store/api/resumeApi";
-import { evidencePath, evidencePaths, formatWhen, jobWhere } from "../../src/utils/format";
+import type { SuggestionChange } from "../../src/store/api/suggestionsApi";
+import {
+  canEdit,
+  changePlace,
+  changeText,
+  changeTexts,
+  evidencePath,
+  evidencePaths,
+  formatWhen,
+  jobWhere,
+} from "../../src/utils/format";
 
 // Local times, so the results don't depend on the time zone.
 const now = new Date(2026, 9, 8, 18, 0);
@@ -124,4 +134,137 @@ it("lists each place once when two fields of one item read the same", () => {
       resume
     )
   ).toEqual(["Education → B.S. Computer Science", "Education → B.S. Computer Science → End date"]);
+});
+
+const rewrite: SuggestionChange = {
+  operation: "replace_bullet",
+  target: { section: "projects", itemId: "tracker", bulletId: "tracker-1" },
+  beforeValue: "Built an inventory web app for a class project.",
+  proposedValue: "Built a campus inventory tracker with React and SQL.",
+};
+
+it.each<[SuggestionChange, string, string[]]>([
+  [rewrite, "Rewrite a bullet", ["Projects", "Campus Inventory Tracker", "Bullet 1"]],
+  [
+    {
+      operation: "append_bullet",
+      target: { section: "experience", itemId: "help-desk" },
+      beforeValue: null,
+      proposedValue: { id: "new", text: "Reset account passwords." },
+    },
+    "Add a bullet",
+    ["Experience", "IT Help Desk Assistant, Towson University", "New bullet"],
+  ],
+  [
+    {
+      operation: "set_field",
+      target: { section: "projects", itemId: "tracker", field: "context" },
+      beforeValue: "Class project",
+      proposedValue: "Database Systems class project",
+    },
+    "Update the context",
+    ["Projects", "Campus Inventory Tracker", "Context"],
+  ],
+  [
+    {
+      operation: "set_field",
+      target: { section: "education", itemId: "towson", field: "major" },
+      beforeValue: "Computer Science",
+      proposedValue: "Computer Science and Mathematics",
+    },
+    "Update the major",
+    ["Education", "B.S. Computer Science", "Major"],
+  ],
+  [
+    {
+      operation: "set_field",
+      target: { section: "contact", field: "location" },
+      beforeValue: "Towson, MD",
+      proposedValue: "Baltimore, MD",
+    },
+    "Update the location",
+    ["Contact", "Location"],
+  ],
+  [
+    { operation: "add_item", target: { section: "skills" }, beforeValue: null, proposedValue: { id: "r", name: "R" } },
+    "Add a skill",
+    ["Skills", "New skill"],
+  ],
+  [
+    {
+      operation: "add_item",
+      target: { section: "coursework" },
+      beforeValue: null,
+      proposedValue: { id: "stats", name: "Statistics 101" },
+    },
+    "Add a course",
+    ["Coursework", "New course"],
+  ],
+  // The item or bullet was removed after the suggestion was made.
+  [
+    { ...rewrite, target: { section: "projects", itemId: "deleted", bulletId: "tracker-1" } },
+    "Rewrite a bullet",
+    ["Projects"],
+  ],
+  [
+    { ...rewrite, target: { section: "projects", itemId: "tracker", bulletId: "deleted" } },
+    "Rewrite a bullet",
+    ["Projects", "Campus Inventory Tracker"],
+  ],
+  // An untitled job keeps its place, without a name.
+  [
+    { ...rewrite, target: { section: "experience", itemId: "untitled", bulletId: "untitled-1" } },
+    "Rewrite a bullet",
+    ["Experience", "Bullet 1"],
+  ],
+])("says what %j changes, and where", (change, text, place) => {
+  expect(changeText(change)).toBe(text);
+  expect(changePlace(change, resume)).toEqual(place);
+});
+
+it.each<[SuggestionChange, { current: string | null; proposed: string }]>([
+  [
+    rewrite,
+    {
+      current: "Built an inventory web app for a class project.",
+      proposed: "Built a campus inventory tracker with React and SQL.",
+    },
+  ],
+  [
+    {
+      operation: "append_bullet",
+      target: { section: "projects", itemId: "tracker" },
+      beforeValue: null,
+      proposedValue: { id: "new", text: "Designed the database schema." },
+    },
+    { current: null, proposed: "Designed the database schema." },
+  ],
+  [
+    {
+      operation: "set_field",
+      target: { section: "projects", itemId: "tracker", field: "context" },
+      beforeValue: "",
+      proposedValue: "Class project",
+    },
+    { current: null, proposed: "Class project" },
+  ],
+  [
+    { operation: "add_item", target: { section: "skills" }, beforeValue: null, proposedValue: { id: "r", name: "R" } },
+    { current: null, proposed: "R" },
+  ],
+])("shows the current and suggested text of %j", (change, texts) => {
+  expect(changeTexts(change)).toEqual(texts);
+});
+
+it("lets the person reword any change but a whole new project, job, or school", () => {
+  expect(canEdit(rewrite)).toBe(true);
+  const add = (section: "skills" | "coursework" | "projects"): SuggestionChange => ({
+    operation: "add_item",
+    target: { section },
+    beforeValue: null,
+    proposedValue: {},
+  });
+  expect(canEdit(add("skills"))).toBe(true);
+  expect(canEdit(add("coursework"))).toBe(true);
+  expect(canEdit(add("projects"))).toBe(false);
 });
