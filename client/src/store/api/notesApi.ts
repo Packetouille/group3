@@ -1,3 +1,5 @@
+import { QueryStatus } from "@reduxjs/toolkit/query";
+import type { RootState } from "../index";
 import { baseApi, longTimeout, unwrap } from "./baseApi";
 import type { Suggestion } from "./suggestionsApi";
 
@@ -70,3 +72,9 @@ export const {
   useAnswerQuestionMutation,
   useSkipQuestionMutation,
 } = notesApi;
+
+// Whether any note is being read, from the panel or the review; each is an OpenAI call, so one runs at a time.
+export const selectReadingNote = (state: RootState) =>
+  Object.values(state.api.mutations).some(
+    (mutation) => mutation?.endpointName === "generateSuggestions" && mutation.status === QueryStatus.pending
+  );

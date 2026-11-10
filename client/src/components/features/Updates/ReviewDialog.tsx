@@ -1,6 +1,18 @@
-import { ArrowRight, Check, ChevronRight, CircleCheck, Lock, Pencil, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+  Lock,
+  Pencil,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { Review } from "../../../hooks/useReview";
+import type { Note, Review as ReviewData } from "../../../store/api/notesApi";
 import {
   canEdit,
   changePlace,
@@ -22,9 +34,9 @@ interface ReviewDialogProps {
   review: Review;
 }
 
-// One pending suggestion at a time, beside the note it came from (design 03).
+// One pending suggestion or question at a time, beside the note it came from (design 03).
 export function ReviewDialog({ review }: ReviewDialogProps) {
-  const { ref, loaded, loadError, retryLoad, items, selected, waitingForSelected } = review;
+  const { ref, loaded, loadError, retryLoad, items, selected, waitingForSelected, answerResult } = review;
   const listId = useId();
   return (
     <Dialog
@@ -48,9 +60,10 @@ export function ReviewDialog({ review }: ReviewDialogProps) {
         </div>
       }
     >
-      {loaded && loadError && (
+      {((loaded && loadError) || review.lostError) && (
         <div className="px-6 pt-6 sm:px-8">
-          <Notice error={loadError} onAction={retryLoad} />
+          {loaded && loadError && <Notice error={loadError} onAction={retryLoad} />}
+          {review.lostError && <Notice error={review.lostError} />}
         </div>
       )}
       {!loaded ? (
@@ -59,6 +72,45 @@ export function ReviewDialog({ review }: ReviewDialogProps) {
             <ErrorState error={loadError} onRetry={retryLoad} />
           ) : (
             <LoadingLines label="Loading your review" />
+          )}
+        </div>
+      ) : review.reading ? (
+        <div role="status">
+          <EmptyState
+            icon={<LoaderCircle aria-hidden className="size-6 animate-spin text-brand" />}
+            title="Reading your answer"
+            description="This takes a few seconds."
+          />
+        </div>
+      ) : answerResult ? (
+        // What an answer gave stays until the person moves on, rather than switching to the next entry.
+        <div className="flex flex-col items-center gap-2 px-6 py-8 text-center sm:px-8">
+          {answerResult.error ? (
+            <CircleAlert aria-hidden className="size-6 text-bad" />
+          ) : (
+            <CircleCheck aria-hidden className="size-6 text-good" />
+          )}
+          <p className="font-semibold text-ink">Your answer is saved</p>
+          <p className="max-w-sm text-sm text-balance text-muted">
+            {answerResult.error
+              ? "Its suggestions didn’t come through. Try again here, or later from What’s new with you?"
+              : "Nothing new to add to your resume from it. Suggestions add to projects and jobs already on your resume, so it helps to name one, and the tools you used."}
+          </p>
+          {answerResult.error && (
+            <div className="mt-2 w-full max-w-md text-left">
+              <Notice
+                error={answerResult.error}
+                action="Try again"
+                disabled={review.otherReading}
+                onAction={review.retryAnswer}
+              />
+            </div>
+          )}
+          {items.length > 0 && (
+            <Button variant="secondary" onClick={review.next} className="mt-2">
+              Next
+              <ArrowRight aria-hidden className="size-4" />
+            </Button>
           )}
         </div>
       ) : waitingForSelected ? (
@@ -76,18 +128,23 @@ export function ReviewDialog({ review }: ReviewDialogProps) {
           <aside className="border-t border-line-soft bg-paper p-6 md:w-80 md:shrink-0 md:border-t-0 md:border-r">
             <Badge tone="brand">
               <Sparkles aria-hidden className="size-3.5" />
-              From your update
+              {selected.note.parentNoteId ? "From your answer" : "From your update"}
             </Badge>
             <h3 className="mt-3 font-semibold">The experience you shared</h3>
             <p className="mt-1 text-sm text-muted">
-              {noteKinds[selected.note.category]} note · {formatWhen(selected.note.createdAt)}
+              {selected.note.parentNoteId
+                ? "Your answer to a follow-up question"
+                : `${noteKinds[selected.note.category]} note`}{" "}
+              · {formatWhen(selected.note.createdAt)}
             </p>
             <blockquote className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-line-soft bg-white p-4 text-sm leading-relaxed wrap-break-word whitespace-pre-line">
               “{selected.note.body}”
             </blockquote>
             <p className="mt-3 flex gap-2 text-xs text-muted">
               <ShieldCheck aria-hidden className="size-4 shrink-0 text-good" />
-              This is the source for the suggested edit. No extra experience is assumed.
+              {selected.kind === "suggestion"
+                ? "This is the source for the suggested edit. No extra experience is assumed."
+                : "The question is about this note. Your answer adds to it."}
             </p>
             <h3
               id={listId}
@@ -102,16 +159,20 @@ export function ReviewDialog({ review }: ReviewDialogProps) {
                     type="button"
                     aria-current={item.id === selected.id || undefined}
                     disabled={review.deciding}
-                    onClick={() => review.select(item.id)}
+                    onClick={() => review.pick(item.id)}
                     className="flex w-full items-start gap-3 rounded-lg p-2 text-left hover:bg-canvas disabled:cursor-not-allowed aria-[current=true]:bg-brand-soft"
                   >
                     <span className="grid size-6 shrink-0 place-items-center rounded-md border border-line-soft bg-white text-xs text-muted">
                       {index + 1}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold wrap-break-word text-ink">{item.title}</span>
+                      <span className="block text-sm font-semibold wrap-break-word text-ink">
+                        {item.kind === "suggestion" ? item.suggestion.title : "Add a little more detail"}
+                      </span>
                       <span className="block text-xs text-muted">
-                        {sectionText[item.target.section]} · {changeText(item)}
+                        {item.kind === "suggestion"
+                          ? `${sectionText[item.suggestion.target.section]} · ${changeText(item.suggestion)}`
+                          : `${noteKinds[item.note.category]} · Follow-up question`}
                       </span>
                     </span>
                   </button>
@@ -119,7 +180,11 @@ export function ReviewDialog({ review }: ReviewDialogProps) {
               ))}
             </ol>
           </aside>
-          <Suggestion review={review} />
+          {selected.kind === "suggestion" ? (
+            <Suggestion review={review} suggestion={selected.suggestion} />
+          ) : (
+            <Question review={review} note={selected.note} />
+          )}
         </div>
       )}
     </Dialog>
@@ -130,9 +195,12 @@ function Label({ children }: { children: ReactNode }) {
   return <p className="text-xs font-semibold tracking-[0.2em] uppercase">{children}</p>;
 }
 
-function Suggestion({ review }: ReviewDialogProps) {
+interface SuggestionProps extends ReviewDialogProps {
+  suggestion: ReviewData["suggestions"][number];
+}
+
+function Suggestion({ review, suggestion }: SuggestionProps) {
   const { resume, draft, draftError, accepting, deciding, decisionError } = review;
-  const suggestion = review.selected!;
   const { current, proposed } = changeTexts(suggestion);
   const excerpts = suggestion.evidence.map(({ excerpt }) => `“${excerpt}”`).join(", ");
   return (
@@ -231,6 +299,53 @@ function Suggestion({ review }: ReviewDialogProps) {
               {draft === null ? "Accept & save" : "Save my version"}
             </Button>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface QuestionProps extends ReviewDialogProps {
+  note: Note;
+}
+
+function Question({ review, note }: QuestionProps) {
+  const { draft, draftError, answering, deciding, otherReading, decisionError } = review;
+  return (
+    // On a phone, the question comes first and its note after.
+    <div className="order-first min-w-0 flex-1 p-6 sm:p-8 md:order-none">
+      <p className="text-sm text-muted">Follow-up question</p>
+      <h3 className="mt-4 text-xl font-semibold tracking-tight">Add a little more detail</h3>
+      <p className="mt-6 rounded-lg border border-brand/30 bg-brand-soft/50 px-4 py-3 wrap-break-word text-ink">
+        {note.followUpQuestion}
+      </p>
+      <TextArea
+        className="mt-6"
+        label="Your answer"
+        hint="It’s saved as a new note, and its suggestions join this review."
+        value={draft ?? ""}
+        onChange={(event) => review.editDraft(event.target.value)}
+        error={draftError}
+        maxLength={10000}
+        readOnly={deciding}
+        rows={3}
+      />
+      <div className="mt-6">
+        {decisionError && <Notice error={decisionError} />}
+        {otherReading && <p className="mb-4 text-sm text-muted">Answering waits while another note is read.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            disabled={deciding}
+            onClick={review.skip}
+            className="text-sm font-medium text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Skip question
+          </button>
+          <Button busy={answering} disabled={deciding || otherReading} onClick={review.answer}>
+            {!answering && <Sparkles aria-hidden className="size-4" />}
+            Answer & suggest
+          </Button>
         </div>
       </div>
     </div>

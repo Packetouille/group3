@@ -1,10 +1,12 @@
 import { useState } from "react";
 import {
+  selectReadingNote,
   useCreateNoteMutation,
   useGenerateSuggestionsMutation,
   useGetReviewQuery,
   type NoteCategory,
 } from "../store/api/notesApi";
+import { useAppSelector } from "../store/hooks";
 import type { OpenReview } from "./useReview";
 
 /** The note being written, then its suggestions, and those of notes still waiting; one generation at a time. */
@@ -15,20 +17,23 @@ export function useNoteComposer(openReview: OpenReview) {
   const review = useGetReviewQuery();
   const [createNote, saving] = useCreateNoteMutation();
   const [generateSuggestions, generating] = useGenerateSuggestionsMutation();
+  // Includes an answer being read in the review.
+  const anyReading = useAppSelector(selectReadingNote);
 
   // The note leaves the waiting list with the review's reload; until then, it's still being read.
   const reloading =
     generating.isSuccess && !review.isError && (review.fulfilledTimeStamp ?? 0) < (generating.fulfilledTimeStamp ?? 0);
   const suggestingFor = generating.isLoading || reloading ? generating.originalArgs : undefined;
-  const busy = saving.isLoading || suggestingFor !== undefined;
+  const busy = saving.isLoading || suggestingFor !== undefined || anyReading;
   const result = generating.isSuccess ? generating.data : undefined;
 
   async function suggest(noteId: string) {
     if (busy) return;
     const generated = await generateSuggestions(noteId);
     if ("error" in generated) return;
-    const [first] = generated.data.suggestions;
-    if (first) openReview(first.id);
+    const { note, suggestions } = generated.data;
+    // At its first suggestion, or at its question when that's all it got.
+    if (suggestions.length || note.followUpQuestion) openReview(suggestions[0]?.id ?? note.id);
   }
 
   async function submit() {
@@ -57,11 +62,9 @@ export function useNoteComposer(openReview: OpenReview) {
     suggestingFor,
     waitingNotes: review.data?.waitingNotes ?? [],
     failed: generating.isError ? { noteId: generating.originalArgs, error: generating.error } : undefined,
-    // A generation that found nothing to change, and whether it asked a question instead.
-    nothingNew:
-      result && result.suggestions.length === 0 ? { asked: result.note.followUpQuestion !== null } : undefined,
-    questions: review.data?.questions.length ?? 0,
-    count: review.data?.suggestions.length ?? 0,
+    // A generation that found nothing to change and asked nothing.
+    nothingNew: result !== undefined && result.suggestions.length === 0 && result.note.followUpQuestion === null,
+    count: review.data?.count ?? 0,
     loadError: review.isError && !review.data ? review.error : undefined,
     retryLoad: review.refetch,
     submit,

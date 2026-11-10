@@ -8,7 +8,7 @@ import { CurrentUrl, currentUrl, renderWithProviders } from "../render";
 import { emptyReview, johnsNote, johnsSuggestion, server } from "../server";
 import { supabase } from "../supabase";
 
-// Two suggestions wait; until NOTE.2, the question beside them isn't counted.
+// Two suggestions and a question wait.
 const review = {
   ...emptyReview,
   count: 3,
@@ -16,14 +16,14 @@ const review = {
   questions: [johnsNote],
 };
 
-it("shows the user's name, the current page, and how many suggestions wait for review", async () => {
+it("shows the user's name, the current page, and how many items wait for review", async () => {
   server.use(http.get("/api/review", () => HttpResponse.json({ success: true, data: review })));
   renderWithProviders(<App />, { route: "/workspace" });
 
   expect(await screen.findByRole("button", { name: "John Doe" })).toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Main" });
   expect(within(nav).getByRole("link", { name: "Workspace" })).toHaveAttribute("aria-current", "page");
-  expect(await within(nav).findByText("2")).toBeInTheDocument();
+  expect(await within(nav).findByText("3")).toBeInTheDocument();
 });
 
 it("hides the count once nothing waits for review", async () => {
@@ -34,7 +34,7 @@ it("hides the count once nothing waits for review", async () => {
   );
   const { store } = renderWithProviders(<App />, { route: "/workspace" });
   const nav = await screen.findByRole("navigation", { name: "Main" });
-  await within(nav).findByText("2");
+  await within(nav).findByText("3");
   // The refreshed review comes from the default handler: nothing to review.
   store.dispatch(notesApi.util.invalidateTags(["Review"]));
   await vi.waitFor(() => expect(within(nav).getByText(/Review/)).toHaveTextContent(/^Review$/));

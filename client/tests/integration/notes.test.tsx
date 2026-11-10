@@ -172,18 +172,31 @@ it("asks for a few words before saving a note", async () => {
   expect(within(updates()).queryByText("Write a sentence or two about what’s new.")).not.toBeInTheDocument();
 });
 
-it.each([
-  [null, "No changes to suggest from that note. Try naming what you built and the tools you used."],
-  ["Which methods did you use in R?", "No changes to suggest yet. There’s a follow-up question about your note."],
-])("says when a note gave nothing to change (question: %s)", async (question, message) => {
-  const { release } = serveNotes({ found: [], question });
+it("says when a note gave nothing to change or ask", async () => {
+  const { release } = serveNotes({ found: [] });
   const { user } = await openWorkspace();
   await user.type(noteBox(), statsNote.body);
   await user.click(suggestButton());
   release();
-  expect(await within(updates()).findByText(message)).toBeInTheDocument();
+  expect(
+    await within(updates()).findByText(
+      "No changes to suggest from that note. Try naming what you built and the tools you used."
+    )
+  ).toBeInTheDocument();
   expect(noteBox()).toHaveValue("");
   expect(HTMLDialogElement.prototype.showModal).not.toHaveBeenCalled();
+});
+
+it("opens the review at the note's question when that's all it got", async () => {
+  const { release } = serveNotes({ found: [], question: "Which methods did you use in R?" });
+  const { user } = await openWorkspace();
+  await user.type(noteBox(), statsNote.body);
+  await user.click(suggestButton());
+  release();
+  const review = await openedReview();
+  expect(await within(review).findByText("Which methods did you use in R?")).toBeInTheDocument();
+  expect(within(review).getByRole("button", { current: true })).toHaveTextContent("Add a little more detail");
+  expect(within(updates()).queryByText(/No changes to suggest/)).not.toBeInTheDocument();
 });
 
 it("keeps the note's text when saving it fails, and Retry saves it", async () => {

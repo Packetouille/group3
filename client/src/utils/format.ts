@@ -83,9 +83,6 @@ export const evidencePaths = (evidence: ResumeEvidence[], resume: ResumeDocument
   ...new Set(evidence.map((piece) => evidencePath(piece, resume))),
 ];
 
-/** "1 note", "2 notes". */
-export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
 const workplaceText: Record<Job["workplace"], string | null> = {
   remote: "Remote",
   hybrid: "Hybrid",
