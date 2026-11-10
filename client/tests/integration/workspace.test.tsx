@@ -74,9 +74,8 @@ it("shows John's resume, updates, and openings, with the analyzer waiting for a 
   expect(within(resume).getByText(/Saved today at 2:14\sPM/)).toBeInTheDocument();
 
   const updates = panel("What’s new with you?");
-  expect(await within(updates).findByRole("button", { name: "Review 1" })).toBeInTheDocument();
+  expect(await within(updates).findByRole("button", { name: "Review 2" })).toBeInTheDocument();
   expect(within(updates).getByRole("textbox", { name: "What’s new?" })).toBeInTheDocument();
-  expect(within(updates).getByText("1 question to answer")).toBeInTheDocument();
 
   const openings = panel("Openings to explore");
   const jobs = await within(openings).findAllByRole("listitem");
@@ -192,18 +191,17 @@ it("shows the updates panel's error with Retry, then what's waiting", async () =
 
   expect(await within(updates).findByRole("alert")).toHaveTextContent("Try again soon.");
   await user.click(within(updates).getByRole("button", { name: "Retry" }));
-  expect(await within(updates).findByRole("button", { name: "Review 1" })).toBeInTheDocument();
+  expect(await within(updates).findByRole("button", { name: "Review 2" })).toBeInTheDocument();
   expect(within(updates).queryByRole("alert")).not.toBeInTheDocument();
 });
 
-it("says how many questions wait, without counting them for the review until it lists them", async () => {
+it("counts a question waiting for review, even with no suggestions", async () => {
   server.use(http.get("/api/review", () => ok({ ...emptyReview, count: 1, questions: [johnsNote] })));
   renderWithProviders(<App />, { route: "/workspace" });
   const updates = await screen.findByRole("region", { name: "What’s new with you?" });
-  expect(await within(updates).findByText("1 question to answer")).toBeInTheDocument();
-  expect(within(updates).queryByRole("button", { name: /^Review/ })).not.toBeInTheDocument();
+  expect(await within(updates).findByRole("button", { name: "Review 1" })).toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Main" });
-  expect(within(nav).getByRole("button", { name: "Review" })).toBeInTheDocument();
+  expect(within(nav).getByRole("button", { name: "Review 1" })).toBeInTheDocument();
 });
 
 it("says when a search found nothing, and when it ran", async () => {

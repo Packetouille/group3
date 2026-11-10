@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, it, vi } from "vitest";
 import App from "../../src/App";
-import type { Review } from "../../src/store/api/notesApi";
+import type { Note, Review } from "../../src/store/api/notesApi";
 import type { Resume } from "../../src/store/api/resumeApi";
 import { renderWithProviders } from "../render";
 import { emptyResume, emptyReview, johnsNote, johnsSuggestion, server } from "../server";
@@ -91,6 +91,7 @@ it("opens from the header and shows a suggestion beside the note it came from", 
   await openReview();
 
   expect(dialog()).toHaveTextContent(/Project note · /);
+  expect(within(dialog()).getByText("From your update")).toBeInTheDocument();
   expect(within(dialog()).getByText(`“${johnsNote.body}”`)).toBeInTheDocument();
   expect(within(dialog()).getByText("In this review · 2")).toBeInTheDocument();
   expect(entries().map((entry) => entry.textContent)).toEqual([
@@ -301,4 +302,296 @@ it("shows the review loading the first time it opens", async () => {
   await user.click(within(nav).getByRole("button", { name: "Review" }));
   const review = await screen.findByRole("dialog", { name: reviewName });
   expect(within(review).getByRole("status")).toHaveTextContent("Loading your review");
+});
+
+// Follow-up questions: John's note asks one, after his suggestion.
+const asking: Note = {
+  ...johnsNote,
+  id: "4c3b2a19-0f8e-4d7c-9b6a-5f4e3d2c1b0a",
+  category: "course",
+  body: "I finished Statistics 101 and used R for the final project.",
+  followUpQuestion: "Which methods did you use in R, and what did you analyze?",
+};
+const question = asking.followUpQuestion!;
+const answerText = "I built it with two classmates. I designed the database schema and the search.";
+const answerNote = {
+  ...asking,
+  id: "7e6d5c4b-3a29-4180-9f7e-6d5c4b3a2918",
+  parentNoteId: asking.id,
+  body: answerText,
+  followUpQuestion: null,
+  generatedAt: null,
+};
+const team: Pending = {
+  ...johnsSuggestion,
+  id: "5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d",
+  title: "Say who you built it with",
+  operation: "append_bullet",
+  target: { section: "projects", itemId: "tracker" },
+  beforeValue: null,
+  proposedValue: { id: "team", text: "Designed the database schema and search with two classmates." },
+  evidence: [{ noteId: answerNote.id, excerpt: "I designed the database schema and the search" }],
+  note: answerNote,
+};
+
+/** Answers the review with John's suggestion and a course note's question, and answering, reading, and skipping. */
+function serveQuestion({ found = [team] }: { found?: Pending[] } = {}) {
+  let review: Review = { ...emptyReview, count: 2, suggestions: [clarify], questions: [asking] };
+  const answered: { id: string; body: unknown }[] = [];
+  const read: string[] = [];
+  const skipped: string[] = [];
+  const reading = held();
+  server.use(
+    http.get("/api/resume", () => ok(resume)),
+    http.get("/api/review", () => ok(review)),
+    http.post("/api/notes/:id/answer", async ({ params, request }) => {
+      answered.push({ id: String(params.id), body: await request.json() });
+      review = { ...review, count: review.count - 1, questions: [], waitingNotes: [answerNote] };
+      return HttpResponse.json({ success: true, data: { note: answerNote } }, { status: 201 });
+    }),
+    http.post("/api/notes/:id/suggestions", async ({ params }) => {
+      read.push(String(params.id));
+      await reading.response;
+      review = {
+        ...review,
+        count: review.count + found.length,
+        suggestions: [...review.suggestions, ...found],
+        waitingNotes: [],
+      };
+      return ok({ note: { ...answerNote, generatedAt: new Date().toISOString() }, suggestions: found });
+    }),
+    http.post("/api/notes/:id/skip", ({ params }) => {
+      skipped.push(String(params.id));
+      review = { ...review, count: review.count - 1, questions: [] };
+      return ok({ note: { ...asking, followUpSkippedAt: new Date().toISOString() } });
+    })
+  );
+  return { answered, read, skipped, release: reading.release };
+}
+
+const answerBox = () => within(dialog()).getByRole("textbox", { name: "Your answer" });
+
+it("lists a note's question after the suggestions, with a box to answer it", async () => {
+  serveQuestion();
+  const { user } = await openReview();
+  expect(entries().map((entry) => entry.textContent)).toEqual([
+    "1Clarify your contributionProjects · Rewrite a bullet",
+    "2Add a little more detailCourse · Follow-up question",
+  ]);
+  expect(screen.getByRole("navigation", { name: "Main" })).toHaveTextContent("Review 2");
+
+  await user.click(entries()[1]);
+  expect(within(dialog()).getByRole("heading", { name: "Add a little more detail" })).toBeInTheDocument();
+  expect(within(dialog()).getByText(question)).toBeInTheDocument();
+  expect(within(dialog()).getByText(`“${asking.body}”`)).toBeInTheDocument();
+  expect(within(dialog()).getByText("The question is about this note. Your answer adds to it.")).toBeInTheDocument();
+  expect(answerBox()).toHaveValue("");
+  expect(within(dialog()).getByRole("button", { name: "Skip question" })).toBeEnabled();
+});
+
+it("saves an answer as a note of the same kind, reads it, and shows what it suggests", async () => {
+  const { answered, read, release } = serveQuestion();
+  const { user } = await openReview();
+  await user.click(entries()[1]);
+  await user.type(answerBox(), `  ${answerText}  `);
+  await user.click(within(dialog()).getByRole("button", { name: "Answer & suggest" }));
+
+  expect(await within(dialog()).findByRole("status")).toHaveTextContent("Reading your answer");
+  expect(answered).toEqual([{ id: asking.id, body: { category: "course", body: answerText } }]);
+  expect(read).toEqual([answerNote.id]);
+  // The panel waits too: one note is read at a time.
+  const updates = screen.getByRole("region", { name: "What’s new with you?", hidden: true });
+  expect(within(updates).getByRole("button", { name: "Suggest updates", hidden: true })).toBeDisabled();
+
+  release();
+  expect(await within(dialog()).findByRole("heading", { name: "Say who you built it with" })).toBeInTheDocument();
+  expect(entries().map((entry) => entry.textContent)).toEqual([
+    "1Clarify your contributionProjects · Rewrite a bullet",
+    "2Say who you built it withProjects · Add a bullet",
+  ]);
+  expect(within(dialog()).getByText(`“${answerText}”`)).toBeInTheDocument();
+  expect(within(dialog()).getByText("From your answer")).toBeInTheDocument();
+  expect(dialog()).toHaveTextContent(/Your answer to a follow-up question · /);
+  expect(within(updates).getByRole("button", { name: "Suggest updates", hidden: true })).toBeEnabled();
+});
+
+it("asks for an answer before sending one", async () => {
+  const { answered } = serveQuestion();
+  const { user } = await openReview();
+  await user.click(entries()[1]);
+  await user.type(answerBox(), "   ");
+  await user.click(within(dialog()).getByRole("button", { name: "Answer & suggest" }));
+  expect(within(dialog()).getByText("Write your answer, or skip the question.")).toBeInTheDocument();
+  expect(answered).toEqual([]);
+});
+
+it("skips a question, which leaves the list", async () => {
+  const { skipped, answered } = serveQuestion();
+  const { user } = await openReview();
+  await user.click(entries()[1]);
+  await user.click(within(dialog()).getByRole("button", { name: "Skip question" }));
+  expect(await within(dialog()).findByRole("heading", { name: "Clarify your contribution" })).toBeInTheDocument();
+  expect(entries()).toHaveLength(1);
+  expect(skipped).toEqual([asking.id]);
+  expect(answered).toEqual([]);
+});
+
+it("says when an answer gave nothing to change, and waits for Next", async () => {
+  const { release } = serveQuestion({ found: [] });
+  const { user } = await openReview();
+  await user.click(entries()[1]);
+  await user.type(answerBox(), answerText);
+  await user.click(within(dialog()).getByRole("button", { name: "Answer & suggest" }));
+  release();
+  expect(await within(dialog()).findByText("Your answer is saved")).toBeInTheDocument();
+  expect(
+    within(dialog()).getByText(/^Nothing new to add to your resume from it\. Suggestions add to projects/)
+  ).toBeInTheDocument();
+  expect(within(dialog()).queryByRole("heading", { name: "Clarify your contribution" })).not.toBeInTheDocument();
+
+  await user.click(within(dialog()).getByRole("button", { name: "Next" }));
+  expect(within(dialog()).getByRole("heading", { name: "Clarify your contribution" })).toBeInTheDocument();
+  expect(within(dialog()).queryByText("Your answer is saved")).not.toBeInTheDocument();
+});
+
+it("keeps an answer whose reading failed, with Try again", async () => {
+  const { read, release } = serveQuestion();
+  server.use(
+    http.post("/api/notes/:id/suggestions", () => failure(502, "The AI couldn't answer right now. Please try again."), {
+      once: true,
+    })
+  );
+  const { user } = await openReview();
+  await user.click(entries()[1]);
+  await user.type(answerBox(), answerText);
+  await user.click(within(dialog()).getByRole("button", { name: "Answer & suggest" }));
+
+  expect(await within(dialog()).findByRole("alert")).toHaveTextContent("The AI couldn't answer right now.");
+  expect(within(dialog()).getByText("Your answer is saved")).toBeInTheDocument();
+  expect(within(dialog()).getByRole("button", { name: "Next" })).toBeInTheDocument();
+  // The answer waits in the panel too.
+  const updates = screen.getByRole("region", { name: "What’s new with you?", hidden: true });
+  expect(within(updates).getByText(answerText)).toBeInTheDocument();
+
+  await user.click(within(dialog()).getByRole("button", { name: "Try again" }));
+  release();
+  expect(await within(dialog()).findByRole("heading", { name: "Say who you built it with" })).toBeInTheDocument();
+  expect(read).toEqual([answerNote.id]);
+});
+
+it("shows why an answer couldn't be saved, keeping it", async () => {
+  serveQuestion();
+  server.use(
+    http.post("/api/notes/:id/answer", () => failure(502, "Something went wrong. Please try again."), { once: true })
+  );
+  const { user } = await openReview();
+  await user.click(entries()[1]);
+  await user.type(answerBox(), answerText);
+  await user.click(within(dialog()).getByRole("button", { name: "Answer & suggest" }));
+  expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Something went wrong. Please try again.");
+  expect(answerBox()).toHaveValue(answerText);
+});
+
+it("waits to answer while another note is read", async () => {
+  serveQuestion();
+  const writing = held();
+  server.use(
+    http.post("/api/notes", () =>
+      HttpResponse.json({ success: true, data: { note: { ...answerNote, parentNoteId: null } } }, { status: 201 })
+    ),
+    http.post("/api/notes/:id/suggestions", async () => {
+      await writing.response;
+      return ok({ note: answerNote, suggestions: [] });
+    })
+  );
+  const { user } = renderWithProviders(<App />, { route: "/workspace" });
+  const updates = await screen.findByRole("region", { name: "What’s new with you?" });
+  await user.type(within(updates).getByRole("textbox", { name: "What’s new?" }), "I finished Statistics 101.");
+  await user.click(within(updates).getByRole("button", { name: "Suggest updates" }));
+  await user.click(await within(updates).findByRole("button", { name: "Review 2" }));
+  await screen.findByRole("dialog", { name: reviewName });
+
+  await user.click(entries()[1]);
+  expect(within(dialog()).getByText("Answering waits while another note is read.")).toBeInTheDocument();
+  expect(within(dialog()).getByRole("button", { name: "Answer & suggest" })).toBeDisabled();
+  writing.release();
+  await vi.waitFor(() => expect(within(dialog()).getByRole("button", { name: "Answer & suggest" })).toBeEnabled());
+  expect(within(dialog()).queryByText("Answering waits while another note is read.")).not.toBeInTheDocument();
+});
+
+it("says when a question was already closed, without moving the answer to the next one", async () => {
+  // Two open questions; the first was skipped in another tab, so the server answers 409 and drops it.
+  const second: Note = { ...asking, id: "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091", followUpQuestion: "Who was it for?" };
+  let review: Review = { ...emptyReview, count: 2, questions: [asking, second] };
+  const answered: string[] = [];
+  server.use(
+    http.get("/api/resume", () => ok(resume)),
+    http.get("/api/review", () => ok(review)),
+    http.post("/api/notes/:id/answer", ({ params }) => {
+      answered.push(String(params.id));
+      review = { ...review, count: 1, questions: [second] };
+      return failure(409, "This question was skipped");
+    })
+  );
+  const { user } = await openReview();
+  await user.type(answerBox(), answerText);
+  await user.click(within(dialog()).getByRole("button", { name: "Answer & suggest" }));
+
+  expect(await within(dialog()).findByText("Who was it for?")).toBeInTheDocument();
+  expect(within(dialog()).getByRole("alert")).toHaveTextContent("This question was skipped");
+  expect(answerBox()).toHaveValue("");
+  expect(answered).toEqual([asking.id]);
+});
+
+it("keeps the shown question and its answer when suggestions arrive ahead of it", async () => {
+  // Only a question waits, and a note is being read from the panel.
+  let review: Review = { ...emptyReview, count: 1, questions: [asking] };
+  const reading = held();
+  server.use(
+    http.get("/api/resume", () => ok(resume)),
+    http.get("/api/review", () => ok(review)),
+    http.post("/api/notes", () =>
+      HttpResponse.json({ success: true, data: { note: { ...answerNote, parentNoteId: null } } }, { status: 201 })
+    ),
+    http.post("/api/notes/:id/suggestions", async () => {
+      await reading.response;
+      review = { ...review, count: 2, suggestions: [team] };
+      return ok({ note: answerNote, suggestions: [team] });
+    })
+  );
+  const { user } = renderWithProviders(<App />, { route: "/workspace" });
+  const updates = await screen.findByRole("region", { name: "What’s new with you?" });
+  await user.type(within(updates).getByRole("textbox", { name: "What’s new?" }), "I finished Statistics 101.");
+  await user.click(within(updates).getByRole("button", { name: "Suggest updates" }));
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  await user.click(within(nav).getByRole("button", { name: "Review 1" }));
+  await screen.findByRole("dialog", { name: reviewName });
+  await user.type(answerBox(), "Linear regression on campus parking data.");
+  vi.mocked(HTMLDialogElement.prototype.showModal).mockClear();
+
+  reading.release();
+  expect(await within(dialog()).findByText("In this review · 2")).toBeInTheDocument();
+  expect(within(dialog()).getByText(question)).toBeInTheDocument();
+  expect(answerBox()).toHaveValue("Linear regression on campus parking data.");
+  expect(within(dialog()).getByRole("button", { current: true })).toHaveTextContent("Add a little more detail");
+});
+
+it("keeps a failed read to show when the review is opened again", async () => {
+  serveQuestion();
+  server.use(
+    http.post("/api/notes/:id/suggestions", () => failure(502, "The AI couldn't answer right now. Please try again."), {
+      once: true,
+    })
+  );
+  const { user } = await openReview();
+  await user.click(entries()[1]);
+  await user.type(answerBox(), answerText);
+  await user.click(within(dialog()).getByRole("button", { name: "Answer & suggest" }));
+  // Closed while the answer was read; the read fails, and the answer waits in the panel.
+  dialog().removeAttribute("open");
+  const updates = screen.getByRole("region", { name: "What’s new with you?" });
+  await vi.waitFor(() => expect(within(updates).getByRole("button", { name: "Get suggestions" })).toBeEnabled());
+  await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "Review 1" }));
+  expect(await within(dialog()).findByRole("alert")).toHaveTextContent("The AI couldn't answer right now.");
+  expect(within(dialog()).getByRole("button", { name: "Try again" })).toBeInTheDocument();
 });

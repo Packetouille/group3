@@ -1,7 +1,7 @@
 import { ArrowRight, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { useNoteComposer } from "../../../hooks/useNoteComposer";
 import { useOpenReview } from "../../../hooks/useReview";
-import { formatWhen, noteKindOptions, noteKinds, plural } from "../../../utils/format";
+import { formatWhen, noteKindOptions, noteKinds } from "../../../utils/format";
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
 import { Panel } from "../../ui/Panel";
@@ -30,13 +30,7 @@ export function UpdatesPanel() {
       {composer.loadError && <Notice error={composer.loadError} onAction={composer.retryLoad} />}
       {composer.saveError && <Notice error={composer.saveError} onAction={composer.submit} disabled={busy} />}
       {nothingNew && (
-        <Notice
-          message={
-            nothingNew.asked
-              ? "No changes to suggest yet. There’s a follow-up question about your note."
-              : "No changes to suggest from that note. Try naming what you built and the tools you used."
-          }
-        />
+        <Notice message="No changes to suggest from that note. Try naming what you built and the tools you used." />
       )}
       <form
         noValidate
@@ -72,10 +66,6 @@ export function UpdatesPanel() {
         <ShieldCheck aria-hidden className="size-4 shrink-0 text-brand" />
         You’ll review every suggestion before your resume changes.
       </p>
-
-      {composer.questions > 0 && (
-        <p className="mt-4 text-sm text-ink">{plural(composer.questions, "question")} to answer</p>
-      )}
 
       {composer.waitingNotes.length > 0 && (
         <section aria-labelledby="waiting-notes" className="mt-6 border-t border-line-soft pt-5">

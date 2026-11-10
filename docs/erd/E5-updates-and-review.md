@@ -1,6 +1,6 @@
 # E5: Updates and review
 
-**Status:** approved; NOTE.1 in progress.\
+**Status:** done: NOTE.1 (#29) and NOTE.2.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** the "What's new with you?" half of the workspace:
 - writing a note and getting resume suggestions from it;
@@ -74,7 +74,8 @@ then `POST /api/notes/:id/suggestions`.
 | Outcome | What the person sees |
 | --- | --- |
 | Suggestions came back | The review opens at the first new suggestion, loading until the review reloads with it |
-| Nothing passed the server's checks | "No changes to suggest from that note. Try naming what you built and the tools you used.", or, when the AI asked a question instead, "No changes to suggest yet. There's a follow-up question about your note." |
+| Only a follow-up question came back | The review opens at the question (NOTE.2) |
+| Nothing passed the server's checks, and no question | "No changes to suggest from that note. Try naming what you built and the tools you used." |
 | Saving failed | The text stays, with the error and Retry |
 | The AI failed | The note stays under "Waiting for suggestions", with the error and Try again |
 
@@ -83,8 +84,10 @@ of the note, its kind and when it was written, and "Get suggestions" ("Try again
 failure). This covers the note being read now, a failed AI call, and notes left from an
 earlier session. A failure shows on its note, not in a second place.
 
-**One AI request at a time.** While suggestions are being generated, "Suggest updates" and
-every "Get suggestions" wait, like comparing and searching in E6. Each call costs money and counts
+**One AI request at a time.** While suggestions are being generated, "Suggest updates", every
+"Get suggestions", and the review's "Answer & suggest" wait, like comparing and searching in
+E6. The panel and the review learn that a note is being read from the store's pending
+`generateSuggestions` requests (`selectReadingNote`). Each call costs money and counts
 against the hourly limit.
 
 **The review dialog lives in the app shell.** The header's "Review" and the panel's "Review
@@ -93,11 +96,13 @@ N →" both open it, and so does a generation that returns suggestions.
   context. There's no route, no address change, and no new slice.
 - "Review N →" shows in the panel only when something is waiting. The header's button always
   opens the dialog, which says when nothing is waiting.
-- **N is what the dialog lists.** Until NOTE.2, that's the pending suggestions, not the
-  server's `count`, which adds open questions: the hand check showed "Review 2" over "You're all
-  caught up" when two notes had questions. NOTE.2 goes back to `count`.
+- **N is what the dialog lists:** the server's `count`, pending suggestions plus open questions.
+  NOTE.1 counted suggestions only, since its dialog listed only them (the hand check showed
+  "Review 2" over "You're all caught up" when two notes had questions).
 - **Suggestions that arrive while it's open** (a generation finishing during a review) join the
-  list; what's shown, and any edit in progress, stays.
+  list; what's shown, and any edit in progress, stays. The review keeps the entry it opened on,
+  and typing keeps the entry being typed in, since new suggestions are listed ahead of questions.
+  An edit or answer belongs to the entry it was typed in, so it never moves to another one.
 - **A failed reload** shows its message and Retry above what loaded before. Without it, a
   generation whose reload failed would quietly show an older suggestion.
 
@@ -132,12 +137,29 @@ N →" both open it, and so does a generation that returns suggestions.
 
 **Follow-up questions (NOTE.2)** appear in the same list after the suggestions, as "Add a
 little more detail · {kind} · Follow-up question".
-- The right column shows the question, an answer box, "Skip question", and "Answer & suggest".
-- Answering saves the answer as a new note of the same kind, then generates suggestions from
-  it, which join the list and are selected. A failed generation leaves the answer waiting in
-  the panel, like any note.
-- Until NOTE.2, the panel keeps the line "1 question to answer", and questions aren't counted
-  in "Review N".
+- **Left:** the note the question is about, with "The question is about this note. Your answer
+  adds to it."
+- **Right:** "Follow-up question", the question, a "Your answer" box ("It's saved as a new note,
+  and its suggestions join this review."), "Skip question", and "Answer & suggest".
+- **Answering** saves the answer as a new note of the same kind
+  (`POST /api/notes/:id/answer`), then reads it (`POST /api/notes/{answer}/suggestions`).
+  - While it's read, the dialog says "Reading your answer · This takes a few seconds", and
+    the review waits until it has reloaded with the answer's suggestions.
+  - Then the first new suggestion is shown, labeled **From your answer** ("Your answer to a
+    follow-up question · {when}") over the answer's text, so it's clear where it came from.
+  - With none, the dialog stays on "Your answer is saved · Nothing new to add to your resume
+    from it" with **Next**, rather than moving on by itself. It adds why this usually happens:
+    suggestions add to projects and jobs already on the resume, so it helps to name one, and
+    the tools (the AI can't create a new project, and a new skill must use the person's words). The hand check showed why: it moved
+    to a near-identical question, and the answer looked lost.
+  - A failed read stays the same way, with its message, **Try again**, and **Next**; the answer
+    also waits in the panel, like any note. Reopening the review still shows it.
+  - A failed save shows on the question, and the answer stays in the box. A 409 ("This question
+    was skipped", from another tab) means the question is gone: its message shows at the top,
+    and the answer doesn't move to the next entry. An empty answer asks for one, or a skip.
+- **Skip question:** the question leaves the list, and the next entry shows.
+- **Answers never get their own question** (the server's rule), so there's no second round.
+- The panel's "N questions to answer" line is gone: questions are in the review.
 
 **Phones:** the dialog's columns stack, with the suggestion and its actions first and the
 note and list after; nothing scrolls sideways at 375px. Long words, like an address in a note,
@@ -210,10 +232,45 @@ wrap instead of widening the dialog.
 
 ### NOTE.2 Follow-up questions
 
-- [ ] Questions in the review list, after the suggestions.
-- [ ] Answer: save the answer, then generate from it; the new suggestions are selected.
-- [ ] Skip: the question leaves the list.
-- [ ] Tests, and checked by hand as Jane or Alex.
+- [x] `useReview`: entries are suggestions, then questions; answer (save, then read, with the
+      review waiting), skip, and what an answer gave. `selectReadingNote` in `notesApi.ts`
+      keeps one note read at a time across the panel and the review.
+- [x] Review dialog: questions in the list, the question view, "Reading your answer", and the
+      answer's notices.
+- [x] Panel: "Review N" counts questions again; a note that only got a question opens the
+      review at it; the "questions to answer" line is gone.
+- [x] Tests: listing a question after the suggestions; answering (its exact request, the
+      reading state, the panel waiting, the new suggestion shown); an empty answer; skipping;
+      an answer with nothing to change; a failed read with Try again; a failed save; waiting
+      while another note is read; and the composer opening the review at a question.
+- [x] Broken on purpose, each caught by a test, with a harmless change as a control: the
+      answer's kind, the reading state, waiting for another note (in the review and in the
+      panel), opening at a question, clearing the answer after it's saved, nothing to change,
+      a pick clearing the notice, showing the new suggestion, and counting questions; after the
+      code review and hand check: an answer tied to its entry, a lost question's error, a failed
+      read kept on reopening, the "From your answer" label, and the result waiting for Next.
+- [x] Checked in headless Chrome with sample data, at 1600px and 375px: NOTE.1's checks, plus
+      the question listed last, its answer box and Skip, the answer saved as a note of the same
+      kind, "Reading your answer", and the answer's suggestion shown with the question gone
+      (24 checks, including the "From your answer" label), and the nothing-new result with Next.
+- [x] From the hand check: "From your answer" on suggestions from an answer, and a result that
+      waits for Next after an answer gives nothing new or fails to read.
+- [x] Code review: an answer typed into a question could move into a suggestion's edit box when
+      new suggestions arrived ahead of it (and be saved to the resume), and a 409 on answering
+      hid its error and moved the answer to the next question; both fixed by tying the text to
+      its entry and keeping the opened one, with tests. Also: a failed read stays to be seen
+      when the review is reopened; the "same kind" test uses a course note; `plural` (unused)
+      is gone. Left as is: while the review reads an answer with the dialog closed, the panel
+      shows that note's "Get suggestions" disabled rather than "Reading your note…", since RTK
+      doesn't keep a pending request's note in the store.
+- [x] Checked by hand (November 9) on the test account:
+  - two open questions listed and counted; an empty answer asked for one;
+  - one answered and one skipped. The answer gave nothing new (the course and its tools were
+    already on the resume), and the dialog moved on to the other, near-identical question, which
+    made the answer hard to follow;
+  - a vague note ("I worked on a group project for my database class.") got only a question,
+    and the review opened at it. The answer, tied to Study Room Finder, gave a new bullet there;
+    accepted, it landed as that project's third bullet in resume version 10.
 
 ## Later
 
@@ -239,4 +296,6 @@ wrap instead of widening the dialog.
 - **One AI request at a time** across the composer and Try again.
 - **Dialog:** in the app shell, opened through the outlet context; no route.
 - **Wording:** "No new numbers or names added", which is what the server checks.
-- **Count:** "Review N" counts what the dialog lists; until NOTE.2, suggestions only.
+- **Count:** "Review N" counts what the dialog lists: suggestions and questions.
+- **Questions:** answered or skipped in the review; an answer is read right there, and a note
+  that only got a question opens the review at it.
