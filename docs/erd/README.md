@@ -9,6 +9,7 @@ also include an entity relationship diagram.
 | [E1 — Database and models](E1-database-foundation.md) | Done | merged to `main` |
 | [E2 — Routes, controllers, and OpenAI](E2-routes-and-controllers.md) | Done | merged to `main` |
 | [E3 — Client foundation](E3-client-foundation.md) | Done | merged to `main` |
+| [E4 — Resume](E4-resume.md) | Planned | not started |
 | [E5 — Updates and review](E5-updates-and-review.md) | Done | merged to `main` |
 | [E6 — Jobs](E6-jobs.md) | Done | merged to `main` |
 
