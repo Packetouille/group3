@@ -39,8 +39,9 @@ export function useReview() {
   const [skipQuestion, skipping] = useSkipQuestionMutation();
   const [generateSuggestions, generating] = useGenerateSuggestionsMutation();
   const anyReading = useAppSelector(selectReadingNote);
-  // An accepted suggestion must not land on top of edits being saved.
+  // An accepted suggestion must not land on top of resume edits: ones being saved, or ones the editor holds.
   const savingResume = useAppSelector(selectSavingResume);
+  const unsavedResume = useAppSelector((state) => state.resumeEditor.unsaved);
   const [selectedId, setSelectedId] = useState<string>();
   // The person's own wording, for the entry it was typed in: an edit of a suggestion, or an answer to a question.
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
@@ -134,7 +135,7 @@ export function useReview() {
   }
 
   async function accept() {
-    if (selected?.kind !== "suggestion" || deciding || savingResume) return;
+    if (selected?.kind !== "suggestion" || deciding || savingResume || unsavedResume) return;
     let editedText: string | undefined;
     if (draftText !== null) {
       const text = draftText.trim();
@@ -213,6 +214,7 @@ export function useReview() {
     cancelEditing: () => select(selected?.id),
     accepting: accepting.isLoading,
     savingResume,
+    unsavedResume,
     answering: answering.isLoading,
     deciding,
     // Another note is being read, from the panel; answering waits for it.

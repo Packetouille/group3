@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { baseApi } from "./api/baseApi";
 import authReducer from "./slices/authSlice";
+import resumeEditorReducer from "./slices/resumeEditorSlice";
 import toastsReducer from "./slices/toastsSlice";
 
 export const makeStore = () =>
@@ -8,6 +9,7 @@ export const makeStore = () =>
     reducer: {
       [baseApi.reducerPath]: baseApi.reducer,
       auth: authReducer,
+      resumeEditor: resumeEditorReducer,
       toasts: toastsReducer,
     },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),

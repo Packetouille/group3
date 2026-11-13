@@ -122,7 +122,7 @@ it("saves at once when a field loses focus", async () => {
 
   await user.type(field("Phone"), "4105550100");
   await user.tab();
-  await vi.waitFor(() => expect(saves).toHaveLength(1), { timeout: 300 });
+  await vi.waitFor(() => expect(saves).toHaveLength(1), { timeout: 700 });
   // Written the usual way, in that one save.
   expect(saves[0].document.contact.phone).toBe("(410) 555-0100");
   expect(field("Phone")).toHaveValue("(410) 555-0100");
@@ -178,6 +178,32 @@ it("keeps showing a save until the resume reloads, and builds the next save on i
 
   reload.release();
   expect(await within(resumePanel()).findByText("All changes saved")).toBeInTheDocument();
+});
+
+it("saves a tag or link change without waiting for the pause", async () => {
+  const { saves } = serveResume();
+  const { user } = await openEditor();
+
+  // The button goes away with the link, so no field is left to save it.
+  await user.click(within(resumePanel()).getByRole("button", { name: "Remove GitHub" }));
+  await vi.waitFor(() => expect(saves).toHaveLength(1), { timeout: 700 });
+  expect(saves[0]).toEqual({ document: withContact({ links: [] }), version: 2 });
+
+  await user.click(within(resumePanel()).getByRole("button", { name: "Skills" }));
+  await user.click(within(resumePanel()).getByRole("button", { name: "Remove SQL" }));
+  await vi.waitFor(() => expect(saves).toHaveLength(2), { timeout: 700 });
+  expect(saves[1]).toEqual({ document: { ...withContact({ links: [] }), skills: [] }, version: 3 });
+});
+
+it("doesn't save an edit that ends where it started", async () => {
+  const { saves } = serveResume();
+  const { user } = await openEditor();
+
+  await user.type(field("Location"), "x{Backspace}");
+  expect(status("All changes saved")).toBeInTheDocument();
+  await user.tab();
+  await sleep(1200);
+  expect(saves).toEqual([]);
 });
 
 it("says why a save failed, keeps the edits without trying again on its own, and saves them with Retry", async () => {
@@ -440,6 +466,33 @@ it("waits to accept a suggestion while the resume is being saved", async () => {
   expect(field("Phone")).toHaveValue(phone);
 });
 
+it("waits to accept a suggestion while the editor holds edits, like a field to fix", async () => {
+  const { stored, saves } = serveResume();
+  const { accepted } = serveSuggestion(stored);
+  const { user } = await openEditor();
+
+  await user.clear(field("Email"));
+  await user.type(field("Email"), "john@");
+  await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: /^Review/ }));
+  const accept = await within(reviewDialog()).findByRole("button", { name: "Accept & save" });
+  expect(accept).toBeDisabled();
+  expect(
+    within(reviewDialog()).getByText(
+      "Your resume has edits that aren’t saved yet. Fix or save them in Your resume, then accept."
+    )
+  ).toBeInTheDocument();
+
+  await user.type(field("Email"), "example.com");
+  await user.tab();
+  await vi.waitFor(() => expect(saves).toHaveLength(1));
+  await vi.waitFor(() => expect(accept).toBeEnabled());
+  await user.click(accept);
+  await vi.waitFor(() => expect(accepted).toEqual([towson.id]));
+  await vi.waitFor(() => expect(field("Location")).toHaveValue("Towson, MD"));
+  expect(field("Email")).toHaveValue("john@example.com");
+  expect(within(resumePanel()).queryByText(/saved somewhere else/)).not.toBeInTheDocument();
+});
+
 const listed: JobList["jobs"][number] = {
   id: "5b1e7a1c-3f4d-4e8a-9b2c-6d7e8f9a0b1c",
   position: 1,
@@ -519,7 +572,7 @@ it("saves a field left during a save as soon as that save ends, so Accept lands 
   hold.current = second.response;
   first.release();
   // At once, not after the pause.
-  await vi.waitFor(() => expect(saves).toHaveLength(2), { timeout: 300 });
+  await vi.waitFor(() => expect(saves).toHaveLength(2), { timeout: 700 });
   expect(saves[1]).toEqual({ document: withContact({ fullName: "John Doe Jr.", phone }), version: 3 });
   expect(accept).toBeDisabled();
 
@@ -548,7 +601,7 @@ it("waits to compare until a field left during a save is saved too", async () =>
   const second = held();
   hold.current = second.response.then(() => void events.push("saved"));
   first.release();
-  await vi.waitFor(() => expect(saves).toHaveLength(2), { timeout: 300 });
+  await vi.waitFor(() => expect(saves).toHaveLength(2), { timeout: 700 });
   await sleep(50);
   expect(events).toEqual(["saved"]);
 

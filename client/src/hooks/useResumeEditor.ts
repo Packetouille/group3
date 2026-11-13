@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useGetResumeQuery, useSaveResumeMutation, type ResumeDocument, type ResumeLink } from "../store/api/resumeApi";
+import { useAppDispatch } from "../store/hooks";
+import { unsavedResumeChanged } from "../store/slices/resumeEditorSlice";
 import { formatPhone, resumeErrors } from "../utils/resumeValidation";
 
 type ContactField = "fullName" | "email" | "phone" | "location";
@@ -15,7 +17,12 @@ interface Draft {
   version: number;
   // The document as last saved; edits are unsaved while `document` differs from it.
   saved: ResumeDocument;
+  // Saved without the pause: a tag or link added or removed, with no typing to wait for.
+  quick?: boolean;
 }
+
+// An edit that ends where it started (typing, then deleting it) is nothing to save.
+const same = (a: ResumeDocument, b: ResumeDocument) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export type ResumeEditor = ReturnType<typeof useResumeEditor>;
 export type SaveStatus = ResumeEditor["status"];
@@ -28,13 +35,15 @@ export function useResumeEditor() {
   const resume = useGetResumeQuery();
   const [saveResume, saving] = useSaveResumeMutation();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const dispatch = useAppDispatch();
   const server = resume.data;
 
   // The draft shows while it's ahead of the saved resume: it has edits, or a save the resume hasn't reloaded yet.
-  const ahead = draft && (draft.document !== draft.saved || !server || draft.version > server.version) ? draft : null;
-  const current =
+  const ahead =
+    draft && (!same(draft.document, draft.saved) || !server || draft.version > server.version) ? draft : null;
+  const current: Draft | null =
     ahead ?? (server ? { document: server.document, version: server.version, saved: server.document } : null);
-  const unsaved = current !== null && current.document !== current.saved;
+  const unsaved = current !== null && !same(current.document, current.saved);
   const errors = current ? resumeErrors(current.document) : {};
   const invalid = Object.keys(errors).length > 0;
   // Saved from another tab, or a suggestion accepted over unsaved edits.
@@ -65,7 +74,7 @@ export function useResumeEditor() {
     }
     // Leaving fields doesn't resend a save that failed; an edit or Retry does.
     const failed = saving.isError && saving.originalArgs?.document === document;
-    if (document === current.saved || conflict || invalid || (tidy && failed)) return;
+    if (same(document, current.saved) || conflict || invalid || (tidy && failed)) return;
     leftDuringSave.current = false;
     const result = await saveResume({ document, version: current.version });
     if ("error" in result) return;
@@ -83,18 +92,30 @@ export function useResumeEditor() {
   const saveLater = useEffectEvent(() => void save());
   // A failed save waits for another edit or Retry, rather than repeating.
   const failedAgain = saving.isError && saving.originalArgs?.document === current?.document;
+  const quick = current?.quick ?? false;
   useEffect(() => {
     if (!unsaved || saving.isLoading || failedAgain) return;
-    const timer = setTimeout(saveLater, savePause);
+    const timer = setTimeout(saveLater, quick ? 0 : savePause);
     return () => clearTimeout(timer);
-  }, [current?.document, unsaved, saving.isLoading, failedAgain]);
+  }, [current?.document, unsaved, quick, saving.isLoading, failedAgain]);
 
-  function edit(change: (document: ResumeDocument) => ResumeDocument) {
-    if (current) setDraft({ ...current, document: change(current.document) });
+  // Accepting a suggestion waits while the editor holds edits, such as a field to fix or a failed save.
+  useEffect(() => {
+    dispatch(unsavedResumeChanged(unsaved));
+    return () => {
+      dispatch(unsavedResumeChanged(false));
+    };
+  }, [dispatch, unsaved]);
+
+  function edit(change: (document: ResumeDocument) => ResumeDocument, quick = false) {
+    if (current) setDraft({ ...current, document: change(current.document), quick });
   }
 
-  const editLinks = (change: (links: ResumeLink[]) => ResumeLink[]) =>
-    edit((document) => ({ ...document, contact: { ...document.contact, links: change(document.contact.links) } }));
+  const editLinks = (change: (links: ResumeLink[]) => ResumeLink[], quick = false) =>
+    edit(
+      (document) => ({ ...document, contact: { ...document.contact, links: change(document.contact.links) } }),
+      quick
+    );
 
   return {
     document: current?.document,
@@ -115,18 +136,20 @@ export function useResumeEditor() {
     loadingLatest: resume.isFetching,
     setContact: (field: ContactField, value: string) =>
       edit((document) => ({ ...document, contact: { ...document.contact, [field]: value } })),
-    addLink: () => editLinks((links) => [...links, { id: crypto.randomUUID(), label: "", url: "" }]),
+    addLink: () => editLinks((links) => [...links, { id: crypto.randomUUID(), label: "", url: "" }], true),
     setLink: (id: string, field: "label" | "url", value: string) =>
       editLinks((links) => links.map((link) => (link.id === id ? { ...link, [field]: value } : link))),
-    removeLink: (id: string) => editLinks((links) => links.filter((link) => link.id !== id)),
+    removeLink: (id: string) => editLinks((links) => links.filter((link) => link.id !== id), true),
     // A name that's already listed isn't added twice.
     addName: (section: NameSection, name: string) =>
-      edit((document) =>
-        document[section].some((item) => item.name.toLowerCase() === name.toLowerCase())
-          ? document
-          : { ...document, [section]: [...document[section], { id: crypto.randomUUID(), name }] }
+      edit(
+        (document) =>
+          document[section].some((item) => item.name.toLowerCase() === name.toLowerCase())
+            ? document
+            : { ...document, [section]: [...document[section], { id: crypto.randomUUID(), name }] },
+        true
       ),
     removeName: (section: NameSection, index: number) =>
-      edit((document) => ({ ...document, [section]: document[section].filter((_, at) => at !== index) })),
+      edit((document) => ({ ...document, [section]: document[section].filter((_, at) => at !== index) }), true),
   };
 }

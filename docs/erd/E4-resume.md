@@ -60,7 +60,8 @@ which is what job search ranks by.
 **The editor works on a copy.** E3 left this to E4.
 - `useResumeEditor` keeps a working copy of the document (the draft), started from the cached
   resume. Typing changes the draft; the RTK Query cache stays the server's copy.
-- **Saving:** a second after typing stops, and right away when a field loses focus. One save
+- **Saving:** a second after typing stops, and right away when a field loses focus or a tag or
+  link is added or removed. An edit that ends where it started isn't saved. One save
   runs at a time. Changes made during a save go in the next one, with the version the save
   returned; a field left during a save is saved as soon as it ends, so Accept or Compare can't
   go ahead in between.
@@ -79,8 +80,10 @@ unsaved edits will be lost. Two rules below keep this rare.
 
 **Saves come first.**
 - **Before the review:** clicking "Review" takes focus off the field, which saves. **Accept &
-  save** also waits while a resume save is running ("Saving your resume…"). This is E2's rule:
-  an accepted suggestion must not land on top of unsaved typing.
+  save** also waits while a resume save is running ("Saving your resume…"), and while the editor
+  holds edits it can't save yet, like a field to fix or a failed save ("Your resume has edits
+  that aren't saved yet…"). This is E2's rule: an accepted suggestion must not land on top of
+  unsaved typing. The editor shares that through a small slice (`resumeEditor.unsaved`).
 - **Before a comparison:** clicking **Compare resume** from a field starts that field's save, and
   the comparison starts when the save ends ("Comparing…" meanwhile), so the AI compares what's
   on screen. The button isn't disabled during the save, since that would swallow the click.

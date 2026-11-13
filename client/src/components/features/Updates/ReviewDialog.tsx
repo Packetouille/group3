@@ -200,7 +200,7 @@ interface SuggestionProps extends ReviewDialogProps {
 }
 
 function Suggestion({ review, suggestion }: SuggestionProps) {
-  const { resume, draft, draftError, accepting, savingResume, deciding, decisionError } = review;
+  const { resume, draft, draftError, accepting, savingResume, unsavedResume, deciding, decisionError } = review;
   const { current, proposed } = changeTexts(suggestion);
   const excerpts = suggestion.evidence.map(({ excerpt }) => `“${excerpt}”`).join(", ");
   return (
@@ -272,7 +272,13 @@ function Suggestion({ review, suggestion }: SuggestionProps) {
 
       <div className="mt-6">
         {decisionError && <Notice error={decisionError} />}
-        {savingResume && <p className="mb-4 text-sm text-muted">Saving your resume…</p>}
+        {(savingResume || unsavedResume) && (
+          <p className="mb-4 text-sm text-muted">
+            {savingResume
+              ? "Saving your resume…"
+              : "Your resume has edits that aren’t saved yet. Fix or save them in Your resume, then accept."}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -295,7 +301,7 @@ function Suggestion({ review, suggestion }: SuggestionProps) {
                 Cancel
               </Button>
             )}
-            <Button busy={accepting} disabled={deciding || savingResume} onClick={review.accept}>
+            <Button busy={accepting} disabled={deciding || savingResume || unsavedResume} onClick={review.accept}>
               {!accepting && <Check aria-hidden className="size-4" />}
               {draft === null ? "Accept & save" : "Save my version"}
             </Button>
