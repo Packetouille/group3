@@ -1,7 +1,10 @@
 import { skipToken } from "@reduxjs/toolkit/query";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { isNotFound } from "../store/api/baseApi";
 import { useCompareJobMutation, useGetJobQuery } from "../store/api/jobsApi";
+import { selectSavingResume } from "../store/api/resumeApi";
+import { useAppStore } from "../store/hooks";
 
 export const analyzerId = "resume-analyzer";
 // The server's check (Zod's z.uuid()), so a link it would reject never becomes a request.
@@ -20,6 +23,9 @@ export function useJobAnalysis() {
   const requestedId = param && uuid.test(param) ? param : null;
   const job = useGetJobQuery(requestedId ?? skipToken);
   const [compareJob, comparison] = useCompareJobMutation();
+  const store = useAppStore();
+  // The job whose comparison waits for the resume's running save, so the AI compares what's on screen.
+  const [waitingFor, setWaitingFor] = useState<string>();
   // An old link, or another account's job, is the same as none picked.
   const jobId = isNotFound(job.error) ? null : requestedId;
   const forThisJob = jobId !== null && comparison.originalArgs === jobId;
@@ -30,8 +36,8 @@ export function useJobAnalysis() {
     !job.isError &&
     (job.fulfilledTimeStamp ?? 0) < (comparison.fulfilledTimeStamp ?? 0);
 
-  function compare(id: string) {
-    if (comparison.isLoading) return;
+  async function compare(id: string) {
+    if (comparison.isLoading || waitingFor) return;
     setSearchParams(
       (params) => {
         params.set("job", id);
@@ -40,6 +46,20 @@ export function useJobAnalysis() {
       { replace: true }
     );
     document.getElementById(analyzerId)?.scrollIntoView({ block: "nearest" });
+    // Leaving a resume field to click Compare starts its save, or one right after the save that's running.
+    while (selectSavingResume(store.getState())) {
+      setWaitingFor(id);
+      await new Promise<void>((resolve) => {
+        const unsubscribe = store.subscribe(() => {
+          if (selectSavingResume(store.getState())) return;
+          unsubscribe();
+          resolve();
+        });
+      });
+      // The editor starts that next save in the same task as this one ends; check again after it.
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    setWaitingFor(undefined);
     void compareJob(id);
   }
 
@@ -60,8 +80,8 @@ export function useJobAnalysis() {
     loadError: jobId && job.isError ? job.error : undefined,
     retryLoad: job.refetch,
     // Any job, for the openings' buttons; this job, for the analyzer.
-    anyComparing: comparison.isLoading,
-    comparing: forThisJob && (comparison.isLoading || refetching),
+    anyComparing: comparison.isLoading || waitingFor !== undefined,
+    comparing: (jobId !== null && waitingFor === jobId) || (forThisJob && (comparison.isLoading || refetching)),
     compareError: forThisJob && comparison.isError ? comparison.error : undefined,
     compare,
     clear,

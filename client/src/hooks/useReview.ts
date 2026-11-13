@@ -9,7 +9,7 @@ import {
   type Note,
   type Review as ReviewData,
 } from "../store/api/notesApi";
-import { useGetResumeQuery } from "../store/api/resumeApi";
+import { selectSavingResume, useGetResumeQuery } from "../store/api/resumeApi";
 import { useAcceptSuggestionMutation, useDismissSuggestionMutation } from "../store/api/suggestionsApi";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { showToast } from "../store/slices/toastsSlice";
@@ -39,6 +39,8 @@ export function useReview() {
   const [skipQuestion, skipping] = useSkipQuestionMutation();
   const [generateSuggestions, generating] = useGenerateSuggestionsMutation();
   const anyReading = useAppSelector(selectReadingNote);
+  // An accepted suggestion must not land on top of edits being saved.
+  const savingResume = useAppSelector(selectSavingResume);
   const [selectedId, setSelectedId] = useState<string>();
   // The person's own wording, for the entry it was typed in: an edit of a suggestion, or an answer to a question.
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
@@ -132,7 +134,7 @@ export function useReview() {
   }
 
   async function accept() {
-    if (selected?.kind !== "suggestion" || deciding) return;
+    if (selected?.kind !== "suggestion" || deciding || savingResume) return;
     let editedText: string | undefined;
     if (draftText !== null) {
       const text = draftText.trim();
@@ -210,6 +212,7 @@ export function useReview() {
     },
     cancelEditing: () => select(selected?.id),
     accepting: accepting.isLoading,
+    savingResume,
     answering: answering.isLoading,
     deciding,
     // Another note is being read, from the panel; answering waits for it.

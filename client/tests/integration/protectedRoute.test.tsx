@@ -95,7 +95,7 @@ it("sets up a new account's profile with the name given at sign-up", async () =>
     session: { user: { id: profile.id, email: "jane.doe@example.com", user_metadata: { full_name: "Jane Doe" } } },
   });
   expect(await screen.findByRole("button", { name: "Jane Doe" })).toBeInTheDocument();
-  expect(await screen.findByText("Your resume is empty")).toBeInTheDocument();
+  expect(await screen.findByRole("textbox", { name: "Full name" })).toHaveValue("");
   expect(received).toEqual([{ displayName: "Jane Doe" }]);
   // The workspace waited for the profile, so nothing came back "Set up your profile first".
   expect(askedTooEarly).toEqual([]);

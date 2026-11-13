@@ -200,7 +200,7 @@ interface SuggestionProps extends ReviewDialogProps {
 }
 
 function Suggestion({ review, suggestion }: SuggestionProps) {
-  const { resume, draft, draftError, accepting, deciding, decisionError } = review;
+  const { resume, draft, draftError, accepting, savingResume, deciding, decisionError } = review;
   const { current, proposed } = changeTexts(suggestion);
   const excerpts = suggestion.evidence.map(({ excerpt }) => `“${excerpt}”`).join(", ");
   return (
@@ -272,6 +272,7 @@ function Suggestion({ review, suggestion }: SuggestionProps) {
 
       <div className="mt-6">
         {decisionError && <Notice error={decisionError} />}
+        {savingResume && <p className="mb-4 text-sm text-muted">Saving your resume…</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -294,7 +295,7 @@ function Suggestion({ review, suggestion }: SuggestionProps) {
                 Cancel
               </Button>
             )}
-            <Button busy={accepting} disabled={deciding} onClick={review.accept}>
+            <Button busy={accepting} disabled={deciding || savingResume} onClick={review.accept}>
               {!accepting && <Check aria-hidden className="size-4" />}
               {draft === null ? "Accept & save" : "Save my version"}
             </Button>

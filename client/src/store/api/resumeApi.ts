@@ -1,3 +1,5 @@
+import { QueryStatus } from "@reduxjs/toolkit/query";
+import type { RootState } from "../index";
 import { baseApi, unwrap } from "./baseApi";
 
 // Months are "YYYY-MM" or null. Every id is a UUID the client creates, unique across the document.
@@ -60,6 +62,9 @@ export interface ResumeDocument {
   experience: Experience[];
 }
 
+// The server's limits (docs/api/api_reference.md, "The resume document"): characters, then list lengths.
+export const resumeLimits = { text: 200, phone: 30, links: 5, items: 50 };
+
 export interface Resume {
   document: ResumeDocument;
   version: number;
@@ -84,3 +89,9 @@ export const resumeApi = baseApi.enhanceEndpoints({ addTagTypes: ["Resume", "Job
 });
 
 export const { useGetResumeQuery, useSaveResumeMutation } = resumeApi;
+
+// Whether the resume is being saved; accepting a suggestion and comparing wait for it, so they use what's on screen.
+export const selectSavingResume = (state: RootState) =>
+  Object.values(state.api.mutations).some(
+    (mutation) => mutation?.endpointName === "saveResume" && mutation.status === QueryStatus.pending
+  );
