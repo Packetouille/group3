@@ -1,6 +1,6 @@
 # E4: Resume
 
-**Status:** approved; not started.\
+**Status:** in progress: RES.1 built.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** the "Your resume" quadrant and the header's "Looking for":
 - editing every section of the resume, saved automatically;
@@ -60,12 +60,15 @@ which is what job search ranks by.
 **The editor works on a copy.** E3 left this to E4.
 - `useResumeEditor` keeps a working copy of the document (the draft), started from the cached
   resume. Typing changes the draft; the RTK Query cache stays the server's copy.
-- **Saving:** a second after typing stops, and right away when a field loses focus. One save
+- **Saving:** a second after typing stops, and right away when a field loses focus or a tag or
+  link is added or removed. An edit that ends where it started isn't saved. One save
   runs at a time. Changes made during a save go in the next one, with the version the save
-  returned.
+  returned; a field left during a save is saved as soon as it ends, so Accept or Compare can't
+  go ahead in between.
 - **The panel's status** (top right, design 02): "Unsaved changes", "Saving…", and "All changes
   saved". A failed save says "Couldn't save" with the reason and **Retry**, and keeps the
-  edits. The footer says "Saved {when}".
+  edits. It doesn't repeat on its own: the next edit or Retry tries again. The footer says
+  "Saved {when}".
 - **When the resume changes elsewhere** (an accepted suggestion, or another tab after a reload)
   and the draft has nothing unsaved, the draft follows the saved resume.
 - **Every save is a new version,** so a compared job shows "Resume changed since" after an edit.
@@ -77,22 +80,33 @@ unsaved edits will be lost. Two rules below keep this rare.
 
 **Saves come first.**
 - **Before the review:** clicking "Review" takes focus off the field, which saves. **Accept &
-  save** also waits while a resume save is running ("Saving your resume…"). This is E2's rule:
-  an accepted suggestion must not land on top of unsaved typing.
-- **Before a comparison:** **Compare resume** waits the same way, so the AI compares what's on
-  screen.
-- Both learn about a running save from the store, like `selectReadingNote` in E5.
+  save** also waits while a resume save is running ("Saving your resume…"), and while the editor
+  holds edits it can't save yet, like a field to fix or a failed save ("Your resume has edits
+  that aren't saved yet…"). This is E2's rule: an accepted suggestion must not land on top of
+  unsaved typing. The editor shares that through a small slice (`resumeEditor.unsaved`).
+- **Before a comparison:** clicking **Compare resume** from a field starts that field's save, and
+  the comparison starts when the save ends ("Comparing…" meanwhile), so the AI compares what's
+  on screen. The button isn't disabled during the save, since that would swallow the click.
+- Both learn about a running save from the store (`selectSavingResume`), like
+  `selectReadingNote` in E5.
 
 **Checks before saving.** The editor applies the server's rules as people type, so a save
 isn't refused.
 - Lengths use `maxLength`. A bad email or link shows a message under the field, and saving
-  waits until it's fixed ("Fix the highlighted field to save").
+  waits until it's fixed ("Fix the highlighted field in Contact to save"; RES.2 adds project
+  links).
+- **Phone** gets one check of our own: the server takes any text up to 30 characters, but a
+  number on a resume should be 10 to 15 digits with the usual separators ("Enter a phone number
+  like (410) 555-0100."). Empty is fine. Leaving a field writes a US number the usual way,
+  "(646) 280-5433", in that same save; an international number (`+44 …`) stays as typed.
 - "Add" buttons stop at a list's limit, saying so.
 - If the server still refuses a save (400), its message shows with Retry.
 
 **The layout** (design 02):
 - **Left:** "Your details", with Contact, Education, Coursework, Skills, Projects, and
-  Experience as buttons. The open one is marked.
+  Experience as buttons. The open one is marked. RES.1 has Contact, Coursework, and Skills;
+  RES.2 adds the rest.
+- **A new account** sees the editor at Contact, with empty fields, rather than an empty state.
 - **Right:** the open section.
   - **Contact:** full name, email, phone, location, and up to five links (a label and a URL).
   - **Coursework and Skills:** tags, each with a remove button, and a box that adds one on Enter
@@ -146,18 +160,19 @@ wrapped buttons.
 
 ### RES.1 The editor
 
-- [ ] `hooks/useResumeEditor.ts`: the draft, saving (after a pause, on leaving a field, one at a
-      time), the status, following the saved resume, the 409 notice, and the checks.
-- [ ] `selectSavingResume` in `resumeApi.ts`; Accept & save and Compare resume wait for it.
-- [ ] `components/ui/TagInput.tsx`: tags with remove buttons and a box that adds one.
-- [ ] Resume panel: "Your details", the status, "Saved {when}", and Contact (with links),
+- [x] `hooks/useResumeEditor.ts`: the draft, saving (after a pause, on leaving a field, one at a
+      time), the status, following the saved resume, the 409 notice, and the checks
+      (`utils/resumeValidation.ts`: the server's email and link rules, and a phone check).
+- [x] `selectSavingResume` in `resumeApi.ts`; Accept & save and Compare resume wait for it.
+- [x] `components/ui/TagInput.tsx`: tags with remove buttons and a box that adds one.
+- [x] Resume panel: "Your details", the status, "Saved {when}", and Contact (with links),
       Coursework, and Skills.
-- [ ] Tests: loading; an edit saving after the pause with the right body and version; saving
+- [x] Tests: loading; an edit saving after the pause with the right body and version; saving
       on leaving a field; an edit during a save going in the next one; the status; a failed
       save with Retry; a 409 and Load the latest; the checks holding a save; the draft
       following an accepted suggestion; accept and compare waiting for a save.
-- [ ] Broken on purpose for each rule, with a harmless change as a control.
-- [ ] Checked in headless Chrome at 1600px and 375px, and by hand on the test account.
+- [x] Broken on purpose for each rule, with a harmless change as a control.
+- [ ] Checked in headless Chrome at 1600px and 375px (done), and by hand on the test account.
 
 ### RES.2 Education, Projects, and Experience
 

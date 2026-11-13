@@ -17,7 +17,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 border-b border-line-soft bg-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-10 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-10 px-4 sm:px-6">
           <Link to="/workspace">
             <Logo />
           </Link>
@@ -43,11 +43,11 @@ export function AppShell() {
           <UserMenu />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-8 sm:px-6">
         <Outlet context={review.open satisfies OpenReview} />
       </main>
       <ReviewDialog review={review} />
-      <footer className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 pb-8 text-xs text-muted sm:px-6">
+      <footer className="mx-auto flex w-full max-w-[90rem] items-center gap-2 px-4 pb-8 text-xs text-muted sm:px-6">
         <ShieldCheck aria-hidden className="size-4 shrink-0" />
         Built around your experience. Nothing added without your approval.
       </footer>

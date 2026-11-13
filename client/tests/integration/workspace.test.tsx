@@ -70,7 +70,7 @@ it("shows John's resume, updates, and openings, with the analyzer waiting for a 
   expect(screen.getByText("Software engineering · Internship")).toBeInTheDocument();
 
   const resume = panel("Your resume");
-  expect(await within(resume).findByText("John Doe")).toBeInTheDocument();
+  expect(await within(resume).findByRole("textbox", { name: "Full name" })).toHaveValue("John Doe");
   expect(within(resume).getByText(/Saved today at 2:14\sPM/)).toBeInTheDocument();
 
   const updates = panel("What’s new with you?");
@@ -107,7 +107,7 @@ it("shows a new account's empty states", async () => {
 
   expect(await screen.findByRole("heading", { name: "Let’s build your next chapter, Sam." })).toBeInTheDocument();
   expect(screen.queryByText("Looking for")).not.toBeInTheDocument();
-  expect(await within(panel("Your resume")).findByText("Your resume is empty")).toBeInTheDocument();
+  expect(await within(panel("Your resume")).findByRole("textbox", { name: "Full name" })).toHaveValue("");
   expect(await within(panel("Openings to explore")).findByText("No openings yet")).toBeInTheDocument();
   const updates = panel("What’s new with you?");
   expect(within(updates).getByRole("textbox", { name: "What’s new?" })).toHaveValue("");
@@ -116,8 +116,18 @@ it("shows a new account's empty states", async () => {
 });
 
 it.each([
-  ["Your resume", "/api/resume", () => johnsResume(), "John Doe"],
-  ["Openings to explore", "/api/jobs", () => johnsJobs(), "Junior Web Developer"],
+  [
+    "Your resume",
+    "/api/resume",
+    () => johnsResume(),
+    (region: HTMLElement) => within(region).findByDisplayValue("John Doe"),
+  ],
+  [
+    "Openings to explore",
+    "/api/jobs",
+    () => johnsJobs(),
+    (region: HTMLElement) => within(region).findByText("Junior Web Developer"),
+  ],
 ])("shows the %s panel's error with Retry, which shows it loading, then loads it", async (name, path, data, loaded) => {
   let answer = () => {};
   // The first request fails, then the next waits for answer(); handlers are tried in order.
@@ -137,7 +147,7 @@ it.each([
   expect(await within(panel(name)).findByRole("status")).toBeInTheDocument();
   expect(within(panel(name)).queryByRole("alert")).not.toBeInTheDocument();
   answer();
-  expect(await within(panel(name)).findByText(loaded)).toBeInTheDocument();
+  expect(await loaded(panel(name))).toBeInTheDocument();
 });
 
 it("says each panel is loading until its data arrives, while a note can already be written", async () => {
@@ -155,7 +165,9 @@ it("says each panel is loading until its data arrives, while a note can already 
 it("keeps a panel's data when a later refresh fails", async () => {
   server.use(http.get("/api/resume", () => ok(johnsResume()), { once: true }));
   const { store } = renderWithProviders(<App />, { route: "/workspace" });
-  expect(await within(await screen.findByRole("region", { name: "Your resume" })).findByText("John Doe")).toBeVisible();
+  expect(
+    await within(await screen.findByRole("region", { name: "Your resume" })).findByDisplayValue("John Doe")
+  ).toBeVisible();
 
   let failed = false;
   server.use(
@@ -173,7 +185,7 @@ it("keeps a panel's data when a later refresh fails", async () => {
     ).toBe("rejected")
   );
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-  expect(within(panel("Your resume")).getByText("John Doe")).toBeInTheDocument();
+  expect(within(panel("Your resume")).getByDisplayValue("John Doe")).toBeInTheDocument();
   expect(within(panel("Your resume")).queryByRole("alert")).not.toBeInTheDocument();
 });
 
@@ -222,20 +234,4 @@ it("marks demo listings only when there are some", async () => {
   const openings = await screen.findByRole("region", { name: "Openings to explore" });
   await within(openings).findByText("Junior Web Developer");
   expect(within(openings).queryByText("Demo listings")).not.toBeInTheDocument();
-});
-
-it("counts contact details as content, so a resume without a name isn't empty", async () => {
-  const resume = johnsResume();
-  server.use(
-    http.get("/api/resume", () =>
-      ok({
-        ...resume,
-        document: { ...resume.document, contact: { ...resume.document.contact, fullName: "", location: "Towson, MD" } },
-      })
-    )
-  );
-  renderWithProviders(<App />, { route: "/workspace" });
-  const panelEl = await screen.findByRole("region", { name: "Your resume" });
-  expect(await within(panelEl).findByText("No name yet")).toBeInTheDocument();
-  expect(within(panelEl).queryByText("Your resume is empty")).not.toBeInTheDocument();
 });
