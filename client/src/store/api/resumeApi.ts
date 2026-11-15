@@ -63,7 +63,15 @@ export interface ResumeDocument {
 }
 
 // The server's limits (docs/api/api_reference.md, "The resume document"): characters, then list lengths.
-export const resumeLimits = { text: 200, phone: 30, links: 5, items: 50 };
+export const resumeLimits = {
+  text: 200,
+  phone: 30,
+  bulletText: 1000,
+  links: 5,
+  items: 50,
+  bullets: 20,
+  technologies: 20,
+};
 
 export interface Resume {
   document: ResumeDocument;
