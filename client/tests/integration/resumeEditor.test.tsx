@@ -92,7 +92,7 @@ it("shows the contact details, the sections, and when it was saved", async () =>
     within(details)
       .getAllByRole("button")
       .map((button) => button.textContent)
-  ).toEqual(["Contact", "Coursework", "Skills"]);
+  ).toEqual(["Contact", "Education", "Coursework", "Skills", "Projects", "Experience"]);
   expect(within(details).getByRole("button", { current: true })).toHaveTextContent("Contact");
   expect(field("Email")).toHaveValue("john.doe@example.com");
   expect(field("Phone")).toHaveValue("");

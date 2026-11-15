@@ -11,6 +11,7 @@ import {
   evidencePaths,
   formatWhen,
   jobWhere,
+  monthRange,
 } from "../../src/utils/format";
 
 // Local times, so the results don't depend on the time zone.
@@ -267,4 +268,23 @@ it("lets the person reword any change but a whole new project, job, or school", 
   expect(canEdit(add("skills"))).toBe(true);
   expect(canEdit(add("coursework"))).toBe(true);
   expect(canEdit(add("projects"))).toBe(false);
+});
+
+it.each<[string | null, string | null, "present" | "expected" | undefined, string]>([
+  ["2026-08", "2026-09", undefined, "Aug – Sep 2026"],
+  ["2025-06", "2026-01", undefined, "Jun 2025 – Jan 2026"],
+  ["2026-08", "2026-08", undefined, "Aug 2026"],
+  ["2025-08", null, "present", "Aug 2025 – Present"],
+  // Ongoing wins over an end date left behind.
+  ["2025-08", "2025-12", "present", "Aug 2025 – Present"],
+  ["2023-08", "2027-05", "expected", "Expected May 2027"],
+  ["2023-08", null, "expected", "Aug 2023 – Present"],
+  ["2026-08", null, undefined, "Aug 2026"],
+  [null, "2026-09", undefined, "Sep 2026"],
+  [null, null, "present", "Present"],
+  [null, null, undefined, ""],
+  // Read from the text, so no time zone moves the first of a month back a month.
+  ["2026-01", "2026-12", undefined, "Jan – Dec 2026"],
+])("writes %j to %j (%s) as %j", (start, end, until, text) => {
+  expect(monthRange(start, end, until)).toBe(text);
 });

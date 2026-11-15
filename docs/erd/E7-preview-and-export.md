@@ -106,8 +106,9 @@ the same dialog: the formatted resume, the template choice, and **Download PDF**
 
 ### PREV.1 The preview
 
-- [ ] Helpers in `utils/format.ts`: a month range ("Aug – Sep 2026", "Present", "Expected"),
-      and a link's short text.
+- [x] A month range in `utils/format.ts` ("Aug – Sep 2026", "Present", "Expected"):
+      `monthRange`, built for E4's RES.2 rows.
+- [ ] A link's short text in `utils/format.ts`.
 - [ ] `components/features/Export/ResumeSheet.tsx`: a resume document in a template.
 - [ ] The dialog (design 05), its states, and "Export resume" and "Preview resume →".
 - [ ] Tests:

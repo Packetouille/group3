@@ -20,13 +20,16 @@ export function formatPhone(phone: string) {
   return us ? `(${us[1]}) ${us[2]}-${us[3]}` : phone;
 }
 
-/** The fields to fix before saving, by "email", "phone", or the link's id, with what to show under each. */
-export function resumeErrors({ contact }: ResumeDocument) {
+/** The fields to fix before saving, by "email", "phone", or the link's or project's id, with what to show. */
+export function resumeErrors({ contact, projects }: ResumeDocument) {
   const errors: Record<string, string> = {};
   if (contact.email && !isEmail(contact.email)) errors.email = "Enter an email like name@example.com.";
   if (contact.phone && !isPhone(contact.phone)) errors.phone = "Enter a phone number like (410) 555-0100.";
   for (const link of contact.links) {
     if (link.url && !isWebUrl(link.url)) errors[link.id] = "Enter a full link, starting with https://.";
+  }
+  for (const project of projects) {
+    if (project.url && !isWebUrl(project.url)) errors[project.id] = "Enter a full link, starting with https://.";
   }
   return errors;
 }

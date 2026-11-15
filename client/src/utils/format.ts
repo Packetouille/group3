@@ -117,8 +117,9 @@ const changedFieldText: Record<string, string> = {
   major: "Major",
 };
 
-type ListSection = Exclude<keyof ResumeDocument, "contact">;
-const newItemText: Record<ListSection, string> = {
+export type ListSection = Exclude<keyof ResumeDocument, "contact">;
+// What one entry of a list is called: "Add a school", "Add project".
+export const newItemText: Record<ListSection, string> = {
   education: "school",
   coursework: "course",
   skills: "skill",
@@ -179,3 +180,22 @@ export function changeTexts(change: SuggestionChange): { current: string | null;
 /** Whether the person can accept their own wording: an added item has more than one field, except a skill or course. */
 export const canEdit = (change: SuggestionChange) =>
   change.operation !== "add_item" || change.target.section === "skills" || change.target.section === "coursework";
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// Read from the text, so no time zone moves "2026-08" into July.
+const monthText = (value: string) => `${monthNames[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`;
+
+/**
+ * "Aug – Sep 2026", "Jun 2025 – Jan 2026", "Aug 2025 – Present", or "Expected May 2027"; "" without dates.
+ * `until` is "present" for something ongoing, or "expected" for a degree in progress.
+ */
+export function monthRange(start: string | null, end: string | null, until?: "present" | "expected") {
+  if (until === "expected" && end) return `Expected ${monthText(end)}`;
+  const last = until ? "Present" : end && monthText(end);
+  if (!start) return last || "";
+  if (!last) return monthText(start);
+  if (end && !until && start.slice(0, 4) === end.slice(0, 4)) {
+    return start === end ? monthText(start) : `${monthNames[Number(start.slice(5, 7)) - 1]} – ${monthText(end)}`;
+  }
+  return `${monthText(start)} – ${last}`;
+}

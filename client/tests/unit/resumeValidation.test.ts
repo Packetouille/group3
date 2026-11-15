@@ -75,10 +75,23 @@ it("lists the fields to fix before saving, and allows them empty", () => {
       { id: "blank", label: "", url: "" },
     ],
   };
-  expect(resumeErrors({ ...emptyResume.document, contact })).toEqual({
+  const project = (id: string, url: string) => ({
+    id,
+    name: "",
+    context: "",
+    startMonth: null,
+    endMonth: null,
+    ongoing: false,
+    technologies: [],
+    url,
+    bullets: [],
+  });
+  const projects = [project("tracker", "tracker.example.com"), project("rooms", ""), project("site", "https://x.io")];
+  expect(resumeErrors({ ...emptyResume.document, contact, projects })).toEqual({
     email: "Enter an email like name@example.com.",
     phone: "Enter a phone number like (410) 555-0100.",
     github: "Enter a full link, starting with https://.",
+    tracker: "Enter a full link, starting with https://.",
   });
   expect(resumeErrors(emptyResume.document)).toEqual({});
 });

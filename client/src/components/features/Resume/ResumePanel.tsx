@@ -1,4 +1,17 @@
-import { BookOpen, CircleCheck, Clock, Code, FileText, LoaderCircle, Plus, Trash2, User } from "lucide-react";
+import {
+  BookOpen,
+  BriefcaseBusiness,
+  CircleCheck,
+  Clock,
+  Code,
+  FileText,
+  Folder,
+  GraduationCap,
+  LoaderCircle,
+  Plus,
+  Trash2,
+  User,
+} from "lucide-react";
 import { useId, useState } from "react";
 import { useResumeEditor, type ResumeEditor, type SaveStatus } from "../../../hooks/useResumeEditor";
 import { resumeLimits, type ResumeDocument } from "../../../store/api/resumeApi";
@@ -10,11 +23,15 @@ import { Panel } from "../../ui/Panel";
 import { LoadingLines } from "../../ui/Status";
 import { TagInput } from "../../ui/TagInput";
 import { TextField } from "../../ui/TextField";
+import { Items } from "./ResumeItems";
 
 const sections = [
   { key: "contact", icon: User },
+  { key: "education", icon: GraduationCap },
   { key: "coursework", icon: BookOpen },
   { key: "skills", icon: Code },
+  { key: "projects", icon: Folder },
+  { key: "experience", icon: BriefcaseBusiness },
 ] as const;
 
 type Section = (typeof sections)[number]["key"];
@@ -23,7 +40,8 @@ const statuses: Record<SaveStatus, { text: string; tone: string }> = {
   saved: { text: "All changes saved", tone: "text-good" },
   unsaved: { text: "Unsaved changes", tone: "text-muted" },
   saving: { text: "Saving…", tone: "text-muted" },
-  invalid: { text: "Fix the highlighted field in Contact to save", tone: "text-warn" },
+  // Names the section, from the editor.
+  invalid: { text: "Fix the highlighted field to save", tone: "text-warn" },
   failed: { text: "Couldn’t save", tone: "text-bad" },
   conflict: { text: "Couldn’t save", tone: "text-bad" },
 };
@@ -44,7 +62,9 @@ export function ResumePanel() {
           <p className={`flex items-center gap-1.5 text-right text-sm ${statuses[status].tone}`}>
             {status === "saved" && <CircleCheck aria-hidden className="size-4 shrink-0" />}
             {status === "saving" && <LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin" />}
-            {statuses[status].text}
+            {status === "invalid" && editor.fixIn
+              ? `Fix the highlighted field in ${sectionText[editor.fixIn]} to save`
+              : statuses[status].text}
           </p>
         )
       }
@@ -87,8 +107,10 @@ export function ResumePanel() {
             <div className="@container min-w-0 flex-1">
               {section === "contact" ? (
                 <Contact editor={editor} document={document} />
-              ) : (
+              ) : section === "coursework" || section === "skills" ? (
                 <Names key={section} editor={editor} document={document} section={section} />
+              ) : (
+                <Items key={section} editor={editor} document={document} section={section} />
               )}
             </div>
           </div>

@@ -1,6 +1,6 @@
 # E4: Resume
 
-**Status:** in progress: RES.1 built.\
+**Status:** in progress: RES.1 merged (#32); RES.2 built.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** the "Your resume" quadrant and the header's "Looking for":
 - editing every section of the resume, saved automatically;
@@ -93,8 +93,8 @@ unsaved edits will be lost. Two rules below keep this rare.
 **Checks before saving.** The editor applies the server's rules as people type, so a save
 isn't refused.
 - Lengths use `maxLength`. A bad email or link shows a message under the field, and saving
-  waits until it's fixed ("Fix the highlighted field in Contact to save"; RES.2 adds project
-  links).
+  waits until it's fixed. The status names the section ("Fix the highlighted field in Projects
+  to save"), and a project with a bad link says "Fix the link" in its row.
 - **Phone** gets one check of our own: the server takes any text up to 30 characters, but a
   number on a resume should be 10 to 15 digits with the usual separators ("Enter a phone number
   like (410) 555-0100."). Empty is fine. Leaving a field writes a US number the usual way,
@@ -104,18 +104,22 @@ isn't refused.
 
 **The layout** (design 02):
 - **Left:** "Your details", with Contact, Education, Coursework, Skills, Projects, and
-  Experience as buttons. The open one is marked. RES.1 has Contact, Coursework, and Skills;
-  RES.2 adds the rest.
+  Experience as buttons. The open one is marked.
 - **A new account** sees the editor at Contact, with empty fields, rather than an empty state.
 - **Right:** the open section.
   - **Contact:** full name, email, phone, location, and up to five links (a label and a URL).
   - **Coursework and Skills:** tags, each with a remove button, and a box that adds one on Enter
     or with **Add**.
-  - **Education, Projects, and Experience:** one row per item, showing its name and dates. Each
-    row opens its editor in place: a native `<details>`, grouped with `name` so one is open at a
-    time. The design shows one item; this keeps that, and every item stays one click away.
+  - **Education, Projects, and Experience:** one row per item, showing its name, a detail
+    (degree and major, context, or organization and location), and its dates. Each row opens its
+    editor in place: a native `<details>`, one open at a time, and only the open one draws its
+    fields (50 open editors would be slow). The design shows one item; this keeps that, and every
+    item stays one click away. State keeps one open rather than a `name` group, since the
+    browser closes a new entry inserted already open into a group with another open.
   - **Add project** (or school, or job) adds an empty one at the top and opens it. Each item has
     **Move up**, **Move down**, and **Delete**, which asks first with the browser's own confirm.
+    Moving keeps focus on the button, or on the other one when it turns off at the end of the
+    list, since Chrome drops focus when the row moves (`useKeepFocus`); bullets do the same.
 - **An item's fields:**
 
   | Section | Fields |
@@ -125,11 +129,17 @@ isn't refused.
   | Experience | Title, organization, location, start, end, "I work here now", "What you did" |
 
 - **Dates:** a month select and a year select. Safari and Firefox have no month input, and two
-  selects work everywhere. Checking "Ongoing", "I work here now", or "In progress" hides the
-  end date, except in Education, where it becomes the expected end.
+  selects work everywhere. A date is saved once it has both; half of one is saved as no date,
+  and a date that arrives later (Load the latest) replaces the half.
+  Checking "Ongoing" or "I work here now" hides the end date and clears it; in Education, "In
+  progress" makes it the expected end. Rows read "Aug – Sep 2026", "Jan 2025 – Present", and
+  "Expected May 2027" (`monthRange` in `utils/format.ts`, which E7's preview uses too).
 - **Bullets:** one TextArea each, with "Be specific about your contribution and the tools you
   used." (design 02), **Add bullet**, Move up, Move down, and Remove.
-- **New items and bullets** get IDs from `crypto.randomUUID()`.
+- **New items and bullets** get IDs from `crypto.randomUUID()`. A new project or job starts
+  with one empty bullet to fill in, and its name field has the cursor.
+- **Saving:** adding, moving, or removing an item, bullet, or technology saves without the
+  pause, like tags and links; typing waits for it.
 
 **"Looking for"** (RES.3, design 02's header).
 - The header's "Looking for" becomes a button. It opens a native popover with the target role
@@ -176,13 +186,15 @@ wrapped buttons.
 
 ### RES.2 Education, Projects, and Experience
 
-- [ ] `components/ui/MonthField.tsx`: a month select and a year select for a `YYYY-MM` value.
-- [ ] The item rows and their editors, Add, Move up/down, and Delete with a confirm.
-- [ ] Each section's fields, "Ongoing" / "I work here now" / "In progress", technologies, and
-      bullets (Add, Move, Remove).
-- [ ] Tests: adding, editing, moving, and deleting items and bullets, with the saved
+- [x] `components/ui/MonthField.tsx`: a month select and a year select for a `YYYY-MM` value.
+- [x] The item rows and their editors (`components/features/Resume/ResumeItems.tsx`), Add, Move
+      up/down, and Delete with a confirm.
+- [x] Each section's fields, "Ongoing" / "I work here now" / "In progress", technologies, and
+      bullets (Add, Move, Remove); a project's link is checked like Contact's.
+- [x] Tests: adding, editing, moving, and deleting items and bullets, with the saved
       document's exact shape; dates; the limits.
-- [ ] Broken on purpose, checked in headless Chrome, and by hand.
+- [x] Broken on purpose, and checked in headless Chrome at 1600px and 375px.
+- [ ] Checked by hand on the test account.
 
 ### RES.3 "Looking for"
 
