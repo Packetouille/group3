@@ -2,16 +2,10 @@ import { Briefcase, ChevronDown, Globe, RefreshCw } from "lucide-react";
 import { useId } from "react";
 import type { JobSearch } from "../../../hooks/useJobSearch";
 import { useLocationFilter } from "../../../hooks/useLocationFilter";
-import type { TargetLevel } from "../../../store/api/profileApi";
-import { targetLevelText } from "../../../utils/format";
+import { targetLevelOptions } from "../../../utils/format";
 import { Button, IconButton } from "../../ui/Button";
 import { Select } from "../../ui/Select";
 import { TextField } from "../../ui/TextField";
-
-const levels = (Object.keys(targetLevelText) as TargetLevel[]).map((value) => ({
-  value,
-  label: targetLevelText[value],
-}));
 
 interface JobFiltersProps {
   search: JobSearch;
@@ -27,7 +21,7 @@ export function JobFilters({ search, disabled }: JobFiltersProps) {
         label="Role level"
         hideLabel
         icon={<Briefcase aria-hidden className="size-4" />}
-        options={levels}
+        options={targetLevelOptions}
         value={search.filters.roleLevel}
         disabled={disabled}
         onChange={(roleLevel) => void search.search({ roleLevel })}

@@ -22,6 +22,11 @@ export const targetLevelText: Record<TargetLevel, string> = {
   both: "Internship or entry level",
 };
 
+export const targetLevelOptions = (Object.keys(targetLevelText) as TargetLevel[]).map((value) => ({
+  value,
+  label: targetLevelText[value],
+}));
+
 // The fit label's words and badge tone.
 export const fitBadge: Record<FitLabel, { text: string; tone: "good" | "warn" | "neutral" }> = {
   strong: { text: "Strong fit", tone: "good" },
