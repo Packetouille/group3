@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useKeepFocus } from "../../../hooks/useKeepFocus";
 import type { BulletSection, ItemSection, ResumeEditor, ResumeItem } from "../../../hooks/useResumeEditor";
+import { useResumeSuggestions } from "../../../hooks/useResumeSuggestions";
 import {
   resumeLimits,
   type Education,
@@ -53,6 +54,7 @@ export function Items({ editor, document, section }: ItemsProps) {
   const [openId, setOpenId] = useState<string>();
   const [addedId, setAddedId] = useState<string>();
   const keepFocus = useKeepFocus();
+  const suggestions = useResumeSuggestions(document);
   const items: ResumeItem[] = document[section];
   const noun = newItemText[section];
   return (
@@ -85,6 +87,7 @@ export function Items({ editor, document, section }: ItemsProps) {
           {items.map((item, index) => {
             const row = (rows[section] as (item: ResumeItem) => Row)(item);
             const fix = editor.errors[item.id];
+            const waiting = suggestions.forItem(item.id);
             return (
               <li key={item.id}>
                 {/* No `name` group: the browser would close a new entry as it's added, so state keeps one open. */}
@@ -96,19 +99,37 @@ export function Items({ editor, document, section }: ItemsProps) {
                   }}
                   className="group"
                 >
-                  <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg px-4 py-3 hover:bg-canvas [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0 flex-1">
+                  {/* Dates sit beside the name, or under it in a narrow editor; a chip goes under the name. */}
+                  <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-4 py-3 hover:bg-canvas @sm:grid-flow-col @sm:grid-cols-[minmax(0,1fr)] [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0">
                       <span className="block truncate font-medium text-ink">{row.name || `New ${noun}`}</span>
                       {fix ? (
                         <span className="block text-sm font-medium text-warn">Fix the link</span>
                       ) : (
                         row.detail && <span className="block truncate text-sm text-muted">{row.detail}</span>
                       )}
+                      {waiting.length > 0 && (
+                        <span className="mt-1.5 flex">
+                          {/* A button inside the summary opens the review without opening or closing the row. */}
+                          <button
+                            type="button"
+                            onClick={() => suggestions.openReview(waiting.map(({ id }) => id))}
+                            className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-2 py-1 text-xs font-semibold whitespace-nowrap text-brand hover:bg-brand/15"
+                          >
+                            <Sparkles aria-hidden className="size-3.5" />
+                            {waiting.length} {waiting.length === 1 ? "suggestion" : "suggestions"}
+                          </button>
+                        </span>
+                      )}
                     </span>
-                    {row.dates && <span className="shrink-0 text-sm text-muted">{row.dates}</span>}
+                    {row.dates && (
+                      <span className="col-start-1 row-start-2 text-sm whitespace-nowrap text-muted @sm:col-start-auto @sm:row-start-auto">
+                        {row.dates}
+                      </span>
+                    )}
                     <ChevronDown
                       aria-hidden
-                      className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+                      className="col-start-2 row-start-1 size-4 text-muted transition-transform group-open:rotate-180 @sm:col-start-auto @sm:row-start-auto"
                     />
                   </summary>
                   {item.id === openId && (

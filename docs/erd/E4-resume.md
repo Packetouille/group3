@@ -1,6 +1,6 @@
 # E4: Resume
 
-**Status:** in progress: RES.1 (#32) and RES.2 (#33) merged; RES.3 built.\
+**Status:** done: RES.1 (#32), RES.2 (#33), RES.3 (#34), and RES.4.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** the "Your resume" quadrant and the header's "Looking for":
 - editing every section of the resume, saved automatically;
@@ -157,9 +157,16 @@ isn't refused.
 - The next job search starts from these when it has no earlier search's filters.
 
 **Suggestions on the resume** (RES.4, design 02's "1 suggestion" chip).
-- A project or job with pending suggestions shows "N suggestions" in its row and by its
-  bullets. Its section gets a dot in "Your details".
-- Clicking the chip opens the review at that suggestion (`useOpenReview`).
+- A school, project, or job with pending suggestions shows "N suggestions" in its row, which
+  stays above its fields when it's open, so there's no second chip by the bullets. Any section
+  with pending suggestions (Contact, Coursework, and Skills too) gets a dot in "Your details".
+- Clicking the chip opens the review at the entry's first suggestion (`useOpenReview`) without
+  opening or closing the row: it's a button inside the `<summary>`. It passes all of the entry's
+  suggestions, and the review opens at the first still listed, so one just accepted is passed
+  over while the review reloads.
+- A suggestion for an entry that's no longer on the resume waits in the review without a dot.
+- A row's chip goes under its name; its dates sit beside the name, or under it in a narrow
+  editor, so the name isn't squeezed out.
 
 **Phones:** the section buttons wrap above the editor, and items, fields, and bullets stack.
 Nothing scrolls sideways at 375px, so design 07's sideways-scrolling section tabs become
@@ -212,9 +219,10 @@ wrapped buttons.
 
 ### RES.4 Suggestion chips
 
-- [ ] Chips on items with pending suggestions, dots on their sections, and opening the review
-      at a suggestion.
-- [ ] Tests, and checked by hand.
+- [x] Chips on items with pending suggestions, dots on their sections, and opening the review
+      at a suggestion (`useResumeSuggestions`).
+- [x] Tests, broken on purpose, and checked in headless Chrome at 1600px and 375px.
+- [x] Checked by hand on the test account.
 
 ## Later
 

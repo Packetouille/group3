@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 import { useResumeEditor, type ResumeEditor, type SaveStatus } from "../../../hooks/useResumeEditor";
+import { useResumeSuggestions } from "../../../hooks/useResumeSuggestions";
 import { resumeLimits, type ResumeDocument } from "../../../store/api/resumeApi";
 import { formatWhen, sectionText } from "../../../utils/format";
 import { Button, IconButton } from "../../ui/Button";
@@ -49,6 +50,7 @@ const statuses: Record<SaveStatus, { text: string; tone: string }> = {
 // The resume's editor: a section at a time, saved as it's edited.
 export function ResumePanel() {
   const editor = useResumeEditor();
+  const suggestions = useResumeSuggestions(editor.document);
   const [section, setSection] = useState<Section>("contact");
   const detailsId = useId();
   const { document, status } = editor;
@@ -99,6 +101,9 @@ export function ResumePanel() {
                     >
                       <Icon aria-hidden className="size-4" />
                       {sectionText[key]}
+                      {suggestions.inSection(key) && (
+                        <span title="Suggestions waiting" className="ml-auto size-1.5 rounded-full bg-brand" />
+                      )}
                     </button>
                   </li>
                 ))}
