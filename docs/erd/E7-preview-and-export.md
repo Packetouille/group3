@@ -1,23 +1,24 @@
 # E7: Preview and export
 
-**Status:** approved; not started.\
+**Status:** approved; not started. Updated for one page, with notes for the developer.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
-**Scope:** seeing the resume formatted, and saving it as a PDF:
+**Scope:** seeing the resume formatted, and saving it as a one-page PDF:
 - the preview dialog (design 05), opened from "Preview resume →" and "Export resume";
 - the Classic and Modern templates;
+- fitting the resume on one US Letter page;
 - downloading a PDF through the browser's print window.\
 **Not in scope:**
 - server or API changes: E2 decided export needs no endpoint, since the client prints the
   resume from `GET /api/resume`;
 - editing the resume, which is E4;
 - the demo rehearsal, which E3 grouped with export; it becomes its own short checklist later.\
-**Tickets:** PREV.1–PREV.2 below; planning IDs, not existing GitHub issues.
+**Tickets:** PREV.1–PREV.3 below; planning IDs, not existing GitHub issues.
 
 ## Goal
 
 From the workspace, a person sees their saved resume as it will look on paper, picks Classic
-or Modern, and saves it as a PDF they can send or upload. The PDF is real text, so employers'
-screening software can read it, and only approved changes are in it.
+or Modern, and saves it as a one-page PDF they can send or upload. The PDF is real text, so
+employers' screening software can read it, and only approved changes are in it.
 
 ## Where we start
 
@@ -28,11 +29,10 @@ screening software can read it, and only approved changes are in it.
     includes pending suggestions;
   - E2: no endpoint.
 - **Shared pieces:** Dialog (with `wide`, from E5), `useDialog`, Notice, ErrorState,
-  LoadingLines, Button, `formatWhen`, and the section names in `utils/format.ts`.
-- **Where the buttons go:** "Export resume" in the page header beside "Looking for" (design 02),
-  and "Preview resume →" in the Your resume panel's footer (design 02). E4 changes both areas
-  (RES.1's footer and RES.3's "Looking for"), so whichever lands second adds its button beside
-  the other's work.
+  LoadingLines, Button, `formatWhen`, and in `utils/format.ts` the section names and
+  `monthRange` (from E4).
+- **Where the buttons go** (design 02): "Export resume" in the page header, beside E4's "Looking
+  for" button, and "Preview resume →" in the Your resume panel's footer, beside "Saved {when}".
 - **Designs:** `05-resume-export` (the dialog), `02-workspace-desktop` (the two buttons).
 
 ## Decisions
@@ -44,16 +44,15 @@ the same dialog: the formatted resume, the template choice, and **Download PDF**
 - **Left:**
   - "Choose your template": Classic and Modern as cards, which are native radio buttons;
   - "Simple, readable layouts that keep the focus on your experience.";
-  - "US Letter", and "Your saved resume, as of {when}";
+  - "US Letter · 1 page" (see "One page" below), and "Your saved resume, as of {when}";
   - **Download PDF**, with "Opens your browser's print window. Choose Save as PDF.";
   - "Your pending suggestions are left out until you approve them."
 - **Right:** a white sheet with the resume in the chosen template.
-- **One change from the design:** "US Letter · 1 page" becomes "US Letter". The app can't count
-  pages, but the browser's print window shows the count.
-- **States:** loading; a failed load with Retry; and an empty resume ("Your resume is empty. Add
-  your details in Your resume first."). Download PDF waits in all three.
-- **Once E4's autosave exists,** the dialog waits for a save that's running ("Saving your
-  resume…"), so the preview shows what's on screen (E4's `selectSavingResume`).
+- **States:** loading; a failed load with Retry; an empty resume ("Your resume is empty. Add
+  your details in Your resume first."); and too long for one page (below). Download PDF waits
+  in all four.
+- **E4's autosave:** the dialog waits for a save that's running ("Saving your resume…"), so the
+  preview shows what's on screen (`selectSavingResume` in `resumeApi.ts`).
 - **Phones:** the two sides stack, with the preview below.
 
 **What the resume shows.**
@@ -70,7 +69,7 @@ the same dialog: the formatted resume, the template choice, and **Download PDF**
 
 - **Blanks are left out:** empty fields, items, bullets, and sections don't appear.
 - **Dates:** "Aug – Sep 2026", "Jun 2025 – Jan 2026", "Aug 2025 – Present", and "Expected May
-  2027". Months are read as UTC, or "2026-08" shows as July in US time zones.
+  2027", from `monthRange`, which reads the text, so no time zone moves a month.
 - **Links** show as short text ("example.com/alex-rivera") and stay clickable in the PDF.
 
 **The templates.**
@@ -83,6 +82,23 @@ the same dialog: the formatted resume, the template choice, and **Download PDF**
   "Background graphics" off.
 - **The choice** stays while the page is open. It isn't saved to the account.
 
+**One page.** Every PDF is a single US Letter page. Employers and screening software expect one
+page from an early-career resume, and a second page often goes unread.
+- **The sheet is drawn at true size:** 8.5 × 11 inches with half-inch margins, so the preview
+  measures what will print. The dialog shows it scaled down to fit.
+- **A long resume tightens itself:** the template's type and spacing step down together (body
+  text from 10.5pt to no smaller than 9pt) until the content fits the page's 10 inches. Both
+  templates size their text and spacing from one CSS variable, so one number tightens them.
+- **Still too long at the smallest size:** the preview marks where the page ends, the left side
+  says "Your resume runs past one page. Shorten a few bullets or remove an older entry in Your
+  resume, then come back.", and Download PDF waits.
+- **Measuring:** a hook (`useOnePage`) measures the sheet after it renders, in
+  `useLayoutEffect` so people don't see it shrink, and again when the resume or the template
+  changes and once the fonts have loaded (`document.fonts.ready`), since a late font changes the
+  height.
+- **The print copy** uses the size the preview settled on, so the PDF matches the preview and
+  never spills onto a second page.
+
 **The PDF comes from the browser's print window** (E1).
 - **Why:** the PDF has selectable text, links work, the file is small, and nothing new is
   installed. Rejected: image-based PDF libraries (screening software can't read them),
@@ -91,9 +107,9 @@ the same dialog: the formatted resume, the template choice, and **Download PDF**
 - **Only the resume prints:** a copy of the sheet sits outside the app (a portal on `<body>`),
   and print styles hide everything else, including the open dialog.
 - **US Letter,** with no date or `localhost` address in the margins. The page margins are zero,
-  so the browser leaves its header and footer off; the spacing is inside the sheet and repeats
-  on a second page. Checked in Chrome; if a browser still adds them, the hint tells people to
-  turn off "Headers and footers".
+  so the browser leaves its header and footer off; the half-inch spacing is inside the sheet.
+  Checked in Chrome; if a browser still adds them, the hint tells people to turn off "Headers
+  and footers".
 - **The file name** is the resume's name ("Alex Rivera Resume"). The page title changes while
   the print window is open, and the browser suggests it.
 
@@ -102,7 +118,8 @@ the same dialog: the formatted resume, the template choice, and **Download PDF**
 | Ticket | Deliverable |
 | --- | --- |
 | **PREV.1** | The preview dialog: the formatted resume, the two templates, its states, and the two buttons that open it |
-| **PREV.2** | Download PDF: printing only the resume, US Letter, clean margins, and the file name |
+| **PREV.2** | One page: the true-size sheet, tightening a long resume, and the notice when it still doesn't fit |
+| **PREV.3** | Download PDF: printing only the resume, one US Letter page, clean margins, and the file name |
 
 ### PREV.1 The preview
 
@@ -112,24 +129,72 @@ the same dialog: the formatted resume, the template choice, and **Download PDF**
 - [ ] `components/features/Export/ResumeSheet.tsx`: a resume document in a template.
 - [ ] The dialog (design 05), its states, and "Export resume" and "Preview resume →".
 - [ ] Tests:
-  - unit: date ranges, including the time zone case, and link text;
+  - unit: link text (`monthRange` already has its tests);
   - integration: opening from both buttons; the order, with blanks left out; switching
     templates; loading, a failed load, and an empty resume.
 - [ ] Checked in headless Chrome at 1600px and 375px, and by hand on the test account.
 
-### PREV.2 Download PDF
+### PREV.2 One page
+
+- [ ] The true-size sheet, the scale variable both templates read, and `hooks/useOnePage.ts`:
+      measure, step down, stop at the smallest size.
+- [ ] The page-end mark, the "runs past one page" notice, and Download PDF waiting.
+- [ ] Tests: jsdom has no layout, so tests set the sheet's measured height (stub `scrollHeight`)
+      to check each step, the smallest size, the notice, and a resume that fits at once.
+- [ ] Checked in Chrome: a long test resume prints to exactly one page (headless Chrome's
+      `Page.printToPDF`, counting the PDF's pages), and a too-long one shows the notice.
+
+### PREV.3 Download PDF
 
 - [ ] The print copy, the print styles, `@page` (US Letter, no margins), the file name, and the
       button with its hint.
 - [ ] Tests: Download calls the browser's print with the file name set, then restores the
-      title; the print copy uses the chosen template.
-- [ ] Checked in Chrome by printing to PDF: only the resume, US Letter, no header or footer,
-      spacing kept on a second page, and working links. Then by hand: a PDF in each template.
+      title; the print copy uses the chosen template and the preview's size.
+- [ ] Checked in Chrome by printing to PDF: only the resume, one US Letter page, no header or
+      footer, and working links. Then by hand: a PDF in each template.
 
 ## Later
 
 - **The demo rehearsal** (E3's other half of E7): re-seed John and Jane, a runbook for the app
   rather than Postman, and a dry run.
-- **A preview at true page scale,** with a page count, if the natural-size preview proves
-  misleading.
 - **Remembering the template** on the account, if people ask.
+- **Suggesting shorter bullets** for a resume that runs past one page. The AI never shortens the
+  PDF on its own: that would put unapproved text in it. Instead, the "runs past one page" notice
+  offers **Suggest shorter bullets**, which asks the AI for tighter rewrites of the longest
+  bullets. They arrive as ordinary `replace_bullet` suggestions in E5's review, with the same
+  checks (no new numbers or names, and each one shorter than the bullet it replaces), and the
+  person accepts or dismisses each. This is server work (an endpoint, a prompt and its checks,
+  the API reference, Postman, and server tests), so it's its own ticket after PREV.3.
+
+## Notes for the developer
+
+- **The rule that matters most:** every export is one US Letter page. Build the true-size sheet
+  first and check the page count early, before polishing the templates.
+- **Before you start:** read `CLAUDE.md` at the top of the repo, especially "Before you say
+  done", "Where code goes", and "Non-negotiables". Run `npm run dev` and sign in with your own
+  test account, not Alex's: Alex is the demo account.
+- **One ticket, one branch, one PR:** PREV.1, then PREV.2, then PREV.3, each small enough to
+  review in one sitting.
+- **Where things go:**
+  - `components/features/Export/ResumeSheet.tsx`: markup only, from a `ResumeDocument` and a
+    template;
+  - `components/features/Export/ExportDialog.tsx`: the dialog;
+  - `hooks/useOnePage.ts` and a print hook: the logic, since components stay mostly markup;
+  - small helpers in `utils/format.ts`, beside `monthRange`.
+- **Reuse before writing:** `Dialog` with `wide`, `useDialog`, `Notice`, `ErrorState`,
+  `LoadingLines`, `Button`, `monthRange`, and `sectionText`. `ReviewDialog.tsx` is a wide
+  two-column dialog to copy from, and `ResumeItems.tsx` reads each section of the resume.
+- **Page size in CSS:** `in` and `pt` units are real sizes in print and in the browser
+  (1in = 96px, 1pt = 1/72in), so a sheet styled `8.5in × 11in` is the printed page. Tailwind
+  takes them as arbitrary values (`w-[8.5in]`) and has a `print:` variant for print-only styles.
+  Measure only after `document.fonts.ready`: a font that loads late changes the height.
+- **A long resume to test with:** add projects and bullets to your test account until it runs
+  past a page, and keep one that just fits; those two are the cases that matter.
+- **Ask first before** adding a package, changing anything in `server/`, or running anything
+  against the shared "Group 3" database.
+- **Tests:** follow `tests/integration/resumeItems.test.tsx`: MSW answers the API, and Testing
+  Library finds things by their label and role. jsdom can't print or measure layout, so stub
+  `window.print` and the sheet's height, and check the real page in Chrome.
+- **Before opening a PR:** `npm test`, `npm run typecheck -w client`, `npm run lint -w client`,
+  and `npm run build -w client` all pass.
+- **Wording:** text people see stays neutral; never "student".
