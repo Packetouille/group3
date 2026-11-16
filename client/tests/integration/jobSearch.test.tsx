@@ -124,7 +124,8 @@ it("searches as soon as the role level changes, with the list waiting, then clea
   expect(within(openings()).queryByText("Software Engineering Intern")).not.toBeInTheDocument();
   expect(roleLevel()).toBeEnabled();
   expect(searched).toEqual([{ ...usAndRemote, roleLevel: "entry_level" }]);
-  expect(currentUrl().textContent).toBe("/workspace");
+  // The router changes the address in a transition, which can land just after the new list.
+  await vi.waitFor(() => expect(currentUrl().textContent).toBe("/workspace"));
   expect(within(analyzer).getByText("Pick a job to compare")).toBeInTheDocument();
 });
 
