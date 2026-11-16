@@ -16,8 +16,11 @@ import { showToast } from "../store/slices/toastsSlice";
 import { changeTexts } from "../utils/format";
 import { useDialog } from "./useDialog";
 
-/** Opens the review, at a suggestion or question if one is given. The app shell passes it to the page. */
-export type OpenReview = (id?: string) => void;
+/**
+ * Opens the review, at a suggestion or question if one is given; given several, at the first still listed. The app
+ * shell passes it to the page.
+ */
+export type OpenReview = (id?: string | string[]) => void;
 export const useOpenReview = () => useOutletContext<OpenReview>();
 
 // What the review lists: pending suggestions, then open follow-up questions (a question's id is its note's).
@@ -115,12 +118,14 @@ export function useReview() {
     select(id);
   }
 
-  function open(id?: string) {
+  function open(id?: string | string[]) {
     // What arrives while it's open joins the list without moving away from what's shown.
     if (ref.current?.open) return;
+    const ids = typeof id === "string" ? [id] : (id ?? []);
     // Opening at a new entry clears what an earlier answer gave; otherwise a failed read stays to be seen.
-    if (id) clearAnswerResult();
-    select(id ?? items[0]?.id);
+    if (ids.length) clearAnswerResult();
+    // One just decided is passed over; one just generated isn't listed yet, and arrives with the review's reload.
+    select(ids.find(listed) ?? ids[0] ?? items[0]?.id);
     show();
   }
 
