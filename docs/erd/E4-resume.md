@@ -1,6 +1,6 @@
 # E4: Resume
 
-**Status:** in progress: RES.1 merged (#32); RES.2 built.\
+**Status:** in progress: RES.1 (#32) and RES.2 (#33) merged; RES.3 built.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** the "Your resume" quadrant and the header's "Looking for":
 - editing every section of the resume, saved automatically;
@@ -144,7 +144,13 @@ isn't refused.
 **"Looking for"** (RES.3, design 02's header).
 - The header's "Looking for" becomes a button. It opens a native popover with the target role
   (text), the level (a select), and "Open to remote jobs", then **Save**. Saving sends
-  `PATCH /api/me` and sets `onboardingComplete` the first time.
+  `PATCH /api/me` with `onboardingComplete: true` each time; the server keeps the first time.
+- The role is required ("Enter a role, like Software engineering."), and the hint says what it
+  does: "Openings whose titles name it come first in your next search." The form starts from
+  the profile each time it opens, and a failed save keeps it open with the reason.
+- Reopened during a save, or before the header has reloaded, the form keeps what's being saved,
+  so a second save can't undo the first. After saving, focus goes back to the header button (a
+  busy Save button loses it); a form the person closed during the save is left alone.
 - **A new account** has no target role, so the header says **Add what you're looking for**.
   Today a new account can't set one without Postman, and its first job search ranks by level
   alone.
@@ -198,9 +204,11 @@ wrapped buttons.
 
 ### RES.3 "Looking for"
 
-- [ ] The header button and its popover form; "Add what you're looking for" for a new account.
-- [ ] Tests: the form's starting values, the `PATCH /api/me` body, a failed save, and a new
-      account. Checked by hand.
+- [x] The header button and its popover form (`useLookingFor`, `features/Profile/LookingFor.tsx`);
+      "Add what you're looking for" for a new account.
+- [x] Tests: the form's starting values, the `PATCH /api/me` body, a failed save, and a new
+      account. Broken on purpose, and checked in headless Chrome at 1600px and 375px.
+- [x] Checked by hand on the test account.
 
 ### RES.4 Suggestion chips
 

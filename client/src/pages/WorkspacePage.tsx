@@ -1,11 +1,11 @@
 import { AnalyzerPanel } from "../components/features/Jobs/AnalyzerPanel";
 import { OpeningsPanel } from "../components/features/Jobs/OpeningsPanel";
+import { LookingFor } from "../components/features/Profile/LookingFor";
 import { ResumePanel } from "../components/features/Resume/ResumePanel";
 import { UpdatesPanel } from "../components/features/Updates/UpdatesPanel";
 import { useJobAnalysis } from "../hooks/useJobAnalysis";
 import { useJobSearch } from "../hooks/useJobSearch";
 import { useGetMeQuery } from "../store/api/profileApi";
-import { targetLevelText } from "../utils/format";
 
 export function WorkspacePage() {
   // ProtectedRoute renders this page only once the profile has loaded.
@@ -23,14 +23,7 @@ export function WorkspacePage() {
           </h1>
           <p className="mt-2 text-muted">A home for your experience. A starting point for what’s next.</p>
         </div>
-        {profile?.targetRole && (
-          <div className="lg:text-right">
-            <p className="text-sm text-muted">Looking for</p>
-            <p className="font-semibold text-ink">
-              {profile.targetRole} · {targetLevelText[profile.targetLevel]}
-            </p>
-          </div>
-        )}
+        {profile && <LookingFor profile={profile} />}
       </header>
       {/* Column by column on wide screens, so phones stack resume, updates, openings, analyzer. Columns can
           shrink below their content, so a long unbroken line truncates instead of widening the page. */}
