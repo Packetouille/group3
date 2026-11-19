@@ -1,6 +1,6 @@
 # E7: Preview and export
 
-**Status:** approved; in progress (PREV.1, PREV.2). Updated for one page, with notes for the developer.\
+**Status:** approved; in progress (PREV.1–PREV.3 built, not yet merged). Updated for one page, with notes for the developer.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** seeing the resume formatted, and saving it as a one-page PDF:
 - the preview dialog (design 05), opened from "Preview resume →" and "Export resume";
@@ -154,12 +154,20 @@ page from an early-career resume, and a second page often goes unread.
 
 ### PREV.3 Download PDF
 
-- [ ] The print copy, the print styles, `@page` (US Letter, no margins), the file name, and the
-      button with its hint.
-- [ ] Tests: Download calls the browser's print with the file name set, then restores the
-      title; the print copy uses the chosen template and the preview's size.
-- [ ] Checked in Chrome by printing to PDF: only the resume, one US Letter page, no header or
-      footer, and working links. Then by hand: a PDF in each template.
+- [x] The print copy, the print styles, `@page` (US Letter, no margins), the file name, and the
+      button with its hint. Download PDF waits while the resume loads, fails, is empty, is saving,
+      or runs past one page.
+      - The title goes back on `afterprint`, since only some browsers pause on `print()`.
+      - Printing hides the dialog, which made the preview measure as empty and reset its size.
+        `useOnePage` now skips measuring while the page is hidden (`checkVisibility`), so the
+        print copy keeps the preview's size.
+- [x] Tests: Download calls the browser's print with the file name set, then restores the
+      title; the print copy uses the chosen template and the preview's size, and keeps it while
+      printing hides the preview.
+- [x] Checked in Chrome by printing to PDF (headless `--print-to-pdf`): one page, 612 × 792 pt,
+      a working link, and, from a print-media screenshot, only the resume, with no header or footer.
+      A resume that shrinks prints at the preview's smaller size.
+- [ ] By hand: a PDF in each template from the test account.
 
 ## Later
 

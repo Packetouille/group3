@@ -11,6 +11,8 @@ HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement)
   this.setAttribute("open", "");
 });
 HTMLElement.prototype.hidePopover = vi.fn();
+// No layout either, so everything counts as shown.
+Element.prototype.checkVisibility = () => true;
 
 // A request no test answered never reaches a real server, and fails the test that made it,
 // even if the code under test swallows the error.

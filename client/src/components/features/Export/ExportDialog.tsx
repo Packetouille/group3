@@ -1,6 +1,10 @@
+import { Download } from "lucide-react";
+import { createPortal } from "react-dom";
 import { page, useOnePage } from "../../../hooks/useOnePage";
+import { usePrintResume } from "../../../hooks/usePrintResume";
 import type { ResumePreview, Template } from "../../../hooks/useResumePreview";
 import { formatWhen } from "../../../utils/format";
+import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { ErrorState } from "../../ui/ErrorState";
 import { Notice } from "../../ui/Notice";
@@ -20,6 +24,8 @@ interface ExportDialogProps {
 export function ExportDialog({ preview }: ExportDialogProps) {
   const { ref, template, setTemplate, saving, savedAt, printed, loadError } = preview;
   const { frameRef, sheetRef, size, fits, height, scale } = useOnePage(printed, template);
+  const print = usePrintResume(printed?.contact.fullName);
+  const ready = Boolean(printed) && !saving && fits;
   return (
     <Dialog
       ref={ref}
@@ -68,6 +74,11 @@ export function ExportDialog({ preview }: ExportDialogProps) {
             </div>
           )}
           {savedAt && <p className="mt-1 text-sm text-muted">Your saved resume, as of {formatWhen(savedAt)}</p>}
+          <Button onClick={print} disabled={!ready} className="mt-6 w-full">
+            <Download aria-hidden className="size-4" />
+            Download PDF
+          </Button>
+          <p className="mt-2 text-xs text-muted">Opens your browser’s print window. Choose Save as PDF.</p>
           <p className="mt-6 text-xs text-muted">Your pending suggestions are left out until you approve them.</p>
         </aside>
         <div ref={frameRef} className="min-w-0 flex-1 bg-canvas p-4 sm:p-6">
@@ -99,6 +110,16 @@ export function ExportDialog({ preview }: ExportDialogProps) {
           )}
         </div>
       </div>
+      {/* Only this prints: one US Letter page at the size the preview settled on. */}
+      {printed &&
+        createPortal(
+          <div data-print-copy className="hidden print:block">
+            <div className="h-[11in] w-[8.5in] overflow-hidden bg-white p-[0.5in]">
+              <ResumeSheet resume={printed} template={template} size={size} />
+            </div>
+          </div>,
+          document.body
+        )}
     </Dialog>
   );
 }

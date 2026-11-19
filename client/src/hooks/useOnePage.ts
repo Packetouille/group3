@@ -43,7 +43,8 @@ export function useOnePage(resume: ResumeDocument | null | undefined, template: 
   const measure = useEffectEvent(() => {
     const sheet = sheetRef.current;
     const frame = frameRef.current;
-    if (!sheet || !frame) return;
+    // A hidden page measures as empty: the dialog is closed, or printing has hidden it.
+    if (!sheet || !frame || !sheet.checkVisibility()) return;
 
     let size = bodySizes[0];
     for (size of bodySizes) {
@@ -56,7 +57,6 @@ export function useOnePage(resume: ResumeDocument | null | undefined, template: 
       last.size === size && last.fits === fits && last.height === height ? last : { size, fits, height }
     );
 
-    // A closed dialog has no size; keep the last scale until it opens.
     const style = getComputedStyle(frame);
     const width = frame.clientWidth - pixels(style.paddingLeft) - pixels(style.paddingRight);
     if (width <= 0) return;

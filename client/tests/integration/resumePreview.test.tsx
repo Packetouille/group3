@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { expect, it, vi } from "vitest";
 import App from "../../src/App";
@@ -172,6 +172,7 @@ it("shows the resume loading, then the resume", async () => {
   const { user } = await openWorkspace();
   await user.click(screen.getByRole("button", { name: "Export resume" }));
   expect(within(dialog()).getByRole("status")).toHaveTextContent("Loading your resume");
+  expect(within(dialog()).getByRole("button", { name: "Download PDF" })).toBeDisabled();
 
   load.release();
   expect(await within(dialog()).findByRole("article")).toHaveTextContent(/^John Doe/);
@@ -244,6 +245,7 @@ it("marks where the page ends when the resume runs past one page at the smallest
     )
   ).toBeInTheDocument();
   expect(within(dialog()).queryByText("US Letter · 1 page")).not.toBeInTheDocument();
+  expect(within(dialog()).getByRole("button", { name: "Download PDF" })).toBeDisabled();
 });
 
 it("measures again from the largest size when the template changes", async () => {
@@ -258,4 +260,63 @@ it("measures again from the largest size when the template changes", async () =>
   expect(sheet.style.getPropertyValue("--pt")).toBe(ptAt(10));
   await user.click(within(dialog()).getByRole("radio", { name: "Modern" }));
   expect(sheet.style.getPropertyValue("--pt")).toBe(ptAt(10.5));
+});
+
+const printCopy = () => document.querySelector<HTMLElement>("[data-print-copy] article");
+
+it("downloads with the browser's print window, named for the resume, and puts the page title back", async () => {
+  const titles: string[] = [];
+  const print = vi.spyOn(window, "print").mockImplementation(() => titles.push(document.title));
+  server.use(http.get("/api/resume", () => ok(johnsResume)));
+  const { user } = await openWorkspace();
+  await user.click(screen.getByRole("button", { name: "Export resume" }));
+  await within(dialog()).findByRole("article");
+  const title = document.title;
+
+  await user.click(within(dialog()).getByRole("button", { name: "Download PDF" }));
+  expect(print).toHaveBeenCalledTimes(1);
+  expect(titles).toEqual(["John Doe Resume"]);
+  act(() => void window.dispatchEvent(new Event("afterprint")));
+  expect(document.title).toBe(title);
+});
+
+it("prints the chosen template at the size the preview settled on", async () => {
+  stubSheetHeight({ modern: 900, classic: 1000 });
+  server.use(http.get("/api/resume", () => ok(johnsResume)));
+  const { user } = await openWorkspace();
+  await user.click(screen.getByRole("button", { name: "Export resume" }));
+  await within(dialog()).findByRole("article");
+  expect(printCopy()).toHaveAttribute("data-template", "modern");
+  expect(printCopy()?.style.getPropertyValue("--pt")).toBe(ptAt(10.5));
+
+  await user.click(within(dialog()).getByRole("radio", { name: "Classic" }));
+  expect(printCopy()).toHaveAttribute("data-template", "classic");
+  expect(printCopy()?.style.getPropertyValue("--pt")).toBe(ptAt(10));
+  expect(printCopy()).toHaveTextContent(/^John Doe/);
+});
+
+it("keeps the page's size while printing hides the preview", async () => {
+  let resized = () => {};
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resized = callback;
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  stubSheetHeight({ modern: 1000, classic: 1000 });
+  server.use(http.get("/api/resume", () => ok(johnsResume)));
+  const { user } = await openWorkspace();
+  await user.click(screen.getByRole("button", { name: "Export resume" }));
+  await within(dialog()).findByRole("article");
+  expect(printCopy()?.style.getPropertyValue("--pt")).toBe(ptAt(10));
+
+  // Printing hides the dialog, so the preview measures as empty and its size changes.
+  vi.spyOn(Element.prototype, "checkVisibility").mockReturnValue(false);
+  stubSheetHeight({ modern: 0, classic: 0 });
+  act(() => resized());
+  expect(printCopy()?.style.getPropertyValue("--pt")).toBe(ptAt(10));
 });
