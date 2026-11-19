@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BookOpen,
   BriefcaseBusiness,
   CircleCheck,
@@ -47,8 +48,13 @@ const statuses: Record<SaveStatus, { text: string; tone: string }> = {
   conflict: { text: "Couldn’t save", tone: "text-bad" },
 };
 
+interface ResumePanelProps {
+  // Opens the preview dialog.
+  onPreview: () => void;
+}
+
 // The resume's editor: a section at a time, saved as it's edited.
-export function ResumePanel() {
+export function ResumePanel({ onPreview }: ResumePanelProps) {
   const editor = useResumeEditor();
   const suggestions = useResumeSuggestions(editor.document);
   const [section, setSection] = useState<Section>("contact");
@@ -120,10 +126,20 @@ export function ResumePanel() {
             </div>
           </div>
           {editor.savedAt && (
-            <p className="mt-6 flex items-center gap-2 border-t border-line-soft pt-4 text-xs text-muted">
-              <Clock aria-hidden className="size-4" />
-              Saved {formatWhen(editor.savedAt)}
-            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-4">
+              <p className="flex items-center gap-2 text-xs text-muted">
+                <Clock aria-hidden className="size-4" />
+                Saved {formatWhen(editor.savedAt)}
+              </p>
+              <button
+                type="button"
+                onClick={onPreview}
+                className="flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+              >
+                Preview resume
+                <ArrowRight aria-hidden className="size-4" />
+              </button>
+            </div>
           )}
         </div>
       ) : editor.loadError ? (

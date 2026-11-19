@@ -1,7 +1,7 @@
 import type { FitLabel, Job, Requirement, ResumeEvidence } from "../store/api/jobsApi";
 import type { NoteCategory } from "../store/api/notesApi";
 import type { TargetLevel } from "../store/api/profileApi";
-import type { ResumeDocument } from "../store/api/resumeApi";
+import type { Bullet, ResumeDocument } from "../store/api/resumeApi";
 import type { SuggestionChange } from "../store/api/suggestionsApi";
 
 const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
@@ -203,4 +203,44 @@ export function monthRange(start: string | null, end: string | null, until?: "pr
     return start === end ? monthText(start) : `${monthNames[Number(start.slice(5, 7)) - 1]} – ${monthText(end)}`;
   }
   return `${monthText(start)} – ${last}`;
+}
+
+/** A link as a resume shows it: "example.com/alex-rivera" from "https://www.example.com/alex-rivera/". */
+export const linkText = (url: string) =>
+  url
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "");
+
+const filled = (value: string) => value.trim() !== "";
+const filledBullets = (bullets: Bullet[]) => bullets.filter((bullet) => filled(bullet.text));
+
+/** The resume as it prints, with blank links, bullets, and entries left out; null if nothing is left. */
+export function printedResume(resume: ResumeDocument): ResumeDocument | null {
+  const { contact } = resume;
+  const printed: ResumeDocument = {
+    contact: { ...contact, links: contact.links.filter((link) => filled(link.url)) },
+    education: resume.education.filter((item) => [item.school, item.degree, item.major].some(filled)),
+    coursework: resume.coursework.filter((item) => filled(item.name)),
+    skills: resume.skills.filter((item) => filled(item.name)),
+    projects: resume.projects
+      .map((item) => ({
+        ...item,
+        technologies: item.technologies.filter(filled),
+        bullets: filledBullets(item.bullets),
+      }))
+      .filter(
+        (item) => [item.name, item.context, item.url].some(filled) || item.technologies.length || item.bullets.length
+      ),
+    experience: resume.experience
+      .map((item) => ({ ...item, bullets: filledBullets(item.bullets) }))
+      .filter((item) => [item.title, item.organization, item.location].some(filled) || item.bullets.length),
+  };
+  const { fullName, email, phone, location, links } = printed.contact;
+  const empty =
+    ![fullName, email, phone, location].some(filled) &&
+    !links.length &&
+    (["education", "coursework", "skills", "projects", "experience"] as const).every((key) => !printed[key].length);
+  return empty ? null : printed;
 }

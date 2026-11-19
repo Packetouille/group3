@@ -11,7 +11,9 @@ import {
   evidencePaths,
   formatWhen,
   jobWhere,
+  linkText,
   monthRange,
+  printedResume,
 } from "../../src/utils/format";
 
 // Local times, so the results don't depend on the time zone.
@@ -287,4 +289,47 @@ it.each<[string | null, string | null, "present" | "expected" | undefined, strin
   ["2026-01", "2026-12", undefined, "Jan – Dec 2026"],
 ])("writes %j to %j (%s) as %j", (start, end, until, text) => {
   expect(monthRange(start, end, until)).toBe(text);
+});
+
+it.each([
+  ["https://www.example.com/alex-rivera/", "example.com/alex-rivera"],
+  ["http://github.com/alex", "github.com/alex"],
+  [" https://linkedin.com/in/alex ", "linkedin.com/in/alex"],
+])("shows the link %j as %j", (url, text) => {
+  expect(linkText(url)).toBe(text);
+});
+
+const blankResume: ResumeDocument = {
+  contact: { fullName: "", email: "", phone: "", location: "", links: [{ id: "l", label: "GitHub", url: " " }] },
+  education: [{ id: "e", school: " ", degree: "", major: "", startMonth: "2023-08", endMonth: null, inProgress: true }],
+  coursework: [{ id: "c", name: "" }],
+  skills: [],
+  projects: [
+    {
+      id: "p",
+      name: "",
+      context: "",
+      startMonth: null,
+      endMonth: null,
+      ongoing: false,
+      technologies: [" "],
+      url: "",
+      bullets: [{ id: "b", text: " " }],
+    },
+  ],
+  experience: [],
+};
+
+it("leaves blanks out of a printed resume, and finds nothing in one with only blanks and dates", () => {
+  expect(printedResume(blankResume)).toBeNull();
+
+  const project = {
+    ...blankResume.projects[0],
+    bullets: [...blankResume.projects[0].bullets, { id: "c", text: "Built it." }],
+  };
+  const printed = printedResume({ ...blankResume, projects: [project] });
+  expect(printed?.contact.links).toEqual([]);
+  expect(printed?.education).toEqual([]);
+  expect(printed?.coursework).toEqual([]);
+  expect(printed?.projects).toEqual([{ ...project, technologies: [], bullets: [{ id: "c", text: "Built it." }] }]);
 });

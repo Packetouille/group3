@@ -1,6 +1,6 @@
 # E7: Preview and export
 
-**Status:** approved; not started. Updated for one page, with notes for the developer.\
+**Status:** approved; in progress (PREV.1). Updated for one page, with notes for the developer.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** seeing the resume formatted, and saving it as a one-page PDF:
 - the preview dialog (design 05), opened from "Preview resume →" and "Export resume";
@@ -125,11 +125,12 @@ page from an early-career resume, and a second page often goes unread.
 
 - [x] A month range in `utils/format.ts` ("Aug – Sep 2026", "Present", "Expected"):
       `monthRange`, built for E4's RES.2 rows.
-- [ ] A link's short text in `utils/format.ts`.
-- [ ] `components/features/Export/ResumeSheet.tsx`: a resume document in a template.
-- [ ] The dialog (design 05), its states, and "Export resume" and "Preview resume →".
-- [ ] Tests:
-  - unit: link text (`monthRange` already has its tests);
+- [x] A link's short text in `utils/format.ts` (`linkText`), and `printedResume`, which leaves blanks out.
+- [x] `components/features/Export/ResumeSheet.tsx`: a resume document in a template.
+- [x] The dialog (design 05), its states, and "Export resume" and "Preview resume →". Download PDF
+      and "US Letter · 1 page" come with PREV.3 and PREV.2, when they're true.
+- [x] Tests:
+  - unit: link text and leaving blanks out (`monthRange` already has its tests);
   - integration: opening from both buttons; the order, with blanks left out; switching
     templates; loading, a failed load, and an empty resume.
 - [ ] Checked in headless Chrome at 1600px and 375px, and by hand on the test account.
