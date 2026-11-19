@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode, type Ref } from "react";
+import { ptFor } from "../../../hooks/useOnePage";
 import type { Template } from "../../../hooks/useResumePreview";
 import type { Bullet, ResumeDocument } from "../../../store/api/resumeApi";
 import { linkText, monthRange, sectionText } from "../../../utils/format";
@@ -8,12 +9,14 @@ const styles: Record<Template, { sheet: string; top: string; heading: string }> 
   modern: {
     sheet: "font-sans text-ink",
     top: "",
-    heading: "border-b border-line pb-[2pt] text-[10pt] font-semibold tracking-[0.12em] text-brand uppercase",
+    heading:
+      "border-b border-line pb-[calc(2*var(--pt))] text-[length:calc(10*var(--pt))] font-semibold tracking-[0.12em] text-brand uppercase",
   },
   classic: {
     sheet: "font-serif text-black",
     top: "text-center",
-    heading: "border-b border-black pb-[2pt] text-[12pt] font-semibold [font-variant-caps:small-caps]",
+    heading:
+      "border-b border-black pb-[calc(2*var(--pt))] text-[length:calc(12*var(--pt))] font-semibold [font-variant-caps:small-caps]",
   },
 };
 
@@ -21,18 +24,28 @@ interface ResumeSheetProps {
   // From printedResume, so blanks are already left out.
   resume: ResumeDocument;
   template: Template;
+  // Body text size in pt; every other size scales with it.
+  size: number;
+  ref?: Ref<HTMLElement>;
 }
 
 // A resume in a template: markup only.
-export function ResumeSheet({ resume, template }: ResumeSheetProps) {
+export function ResumeSheet({ resume, template, size, ref }: ResumeSheetProps) {
   const { contact, education, coursework, skills, projects, experience } = resume;
   const style = styles[template];
   return (
-    <article data-template={template} className={`bg-white text-[10.5pt] leading-snug ${style.sheet}`}>
+    <article
+      ref={ref}
+      data-template={template}
+      style={{ "--pt": ptFor(size) } as CSSProperties}
+      className={`bg-white text-[length:calc(10.5*var(--pt))] leading-snug ${style.sheet}`}
+    >
       <header className={style.top}>
-        {contact.fullName.trim() && <h3 className="text-[22pt] leading-tight font-semibold">{contact.fullName}</h3>}
+        {contact.fullName.trim() && (
+          <h3 className="text-[length:calc(22*var(--pt))] leading-tight font-semibold">{contact.fullName}</h3>
+        )}
         <Joined
-          className="mt-[4pt] text-[9.5pt]"
+          className="mt-[calc(4*var(--pt))] text-[length:calc(9.5*var(--pt))]"
           parts={[
             contact.location,
             contact.email,
@@ -53,7 +66,7 @@ export function ResumeSheet({ resume, template }: ResumeSheetProps) {
             />
           ))}
           {coursework.length > 0 && (
-            <p className="mt-[2pt]">Coursework: {coursework.map((course) => course.name).join(", ")}</p>
+            <p className="mt-[calc(2*var(--pt))]">Coursework: {coursework.map((course) => course.name).join(", ")}</p>
           )}
         </Section>
       )}
@@ -103,9 +116,9 @@ interface SectionProps {
 
 function Section({ title, heading, children }: SectionProps) {
   return (
-    <section className="mt-[12pt]">
+    <section className="mt-[calc(12*var(--pt))]">
       <h4 className={heading}>{title}</h4>
-      <div className="mt-[5pt] space-y-[6pt]">{children}</div>
+      <div className="mt-[calc(5*var(--pt))] space-y-[calc(6*var(--pt))]">{children}</div>
     </section>
   );
 }
@@ -120,13 +133,13 @@ interface EntryProps {
 function Entry({ title, when, detail, bullets = [] }: EntryProps) {
   return (
     <div>
-      <p className="flex justify-between gap-[12pt]">
+      <p className="flex justify-between gap-[calc(12*var(--pt))]">
         <span className="font-semibold">{title}</span>
         {when && <span className="shrink-0">{when}</span>}
       </p>
       <Joined parts={detail} />
       {bullets.length > 0 && (
-        <ul className="mt-[2pt] list-disc pl-[14pt]">
+        <ul className="mt-[calc(2*var(--pt))] list-disc pl-[calc(14*var(--pt))]">
           {bullets.map((bullet) => (
             <li key={bullet.id}>{bullet.text}</li>
           ))}

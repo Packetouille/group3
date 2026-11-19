@@ -1,7 +1,9 @@
+import { page, useOnePage } from "../../../hooks/useOnePage";
 import type { ResumePreview, Template } from "../../../hooks/useResumePreview";
 import { formatWhen } from "../../../utils/format";
 import { Dialog } from "../../ui/Dialog";
 import { ErrorState } from "../../ui/ErrorState";
+import { Notice } from "../../ui/Notice";
 import { EmptyState, LoadingLines } from "../../ui/Status";
 import { ResumeSheet } from "./ResumeSheet";
 
@@ -17,6 +19,7 @@ interface ExportDialogProps {
 // The saved resume as it will look on paper, in the template the person picks (design 05).
 export function ExportDialog({ preview }: ExportDialogProps) {
   const { ref, template, setTemplate, saving, savedAt, printed, loadError } = preview;
+  const { frameRef, sheetRef, size, fits, height, scale } = useOnePage(printed, template);
   return (
     <Dialog
       ref={ref}
@@ -55,17 +58,37 @@ export function ExportDialog({ preview }: ExportDialogProps) {
             </div>
           </fieldset>
           <p className="mt-6 text-muted">Simple, readable layouts that keep the focus on your experience.</p>
-          {savedAt && <p className="mt-4 text-sm text-muted">Your saved resume, as of {formatWhen(savedAt)}</p>}
+          {printed && !saving && (
+            <div className="mt-4">
+              {fits ? (
+                <p className="text-sm text-muted">US Letter · 1 page</p>
+              ) : (
+                <Notice message="Your resume runs past one page. Shorten a few bullets or remove an older entry in Your resume, then come back." />
+              )}
+            </div>
+          )}
+          {savedAt && <p className="mt-1 text-sm text-muted">Your saved resume, as of {formatWhen(savedAt)}</p>}
           <p className="mt-6 text-xs text-muted">Your pending suggestions are left out until you approve them.</p>
         </aside>
-        <div className="min-w-0 flex-1 bg-canvas p-4 sm:p-6">
+        <div ref={frameRef} className="min-w-0 flex-1 bg-canvas p-4 sm:p-6">
           {saving ? (
             <p role="status" className="py-8 text-center text-sm text-muted">
               Saving your resume…
             </p>
           ) : printed ? (
-            <div className="rounded-sm border border-line-soft bg-white p-6 shadow-sm sm:p-[0.5in]">
-              <ResumeSheet resume={printed} template={template} />
+            // The page at true size, scaled down to fit; the box around it takes the scaled size.
+            <div className="mx-auto overflow-hidden" style={{ width: page.width * scale, height: height * scale }}>
+              <div
+                className="relative min-h-[11in] w-[8.5in] origin-top-left bg-white ring-1 ring-line-soft ring-inset p-[0.5in]"
+                style={{ transform: `scale(${scale})` }}
+              >
+                <ResumeSheet ref={sheetRef} resume={printed} template={template} size={size} />
+                {!fits && (
+                  <p className="absolute inset-x-0 top-[11in] border-t-2 border-dashed border-bad px-[0.5in] pt-1 text-right text-sm font-semibold text-bad">
+                    Page 1 ends here
+                  </p>
+                )}
+              </div>
             </div>
           ) : printed === null ? (
             <EmptyState title="Your resume is empty." description="Add your details in Your resume first." />

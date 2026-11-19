@@ -1,6 +1,6 @@
 # E7: Preview and export
 
-**Status:** approved; in progress (PREV.1). Updated for one page, with notes for the developer.\
+**Status:** approved; in progress (PREV.1, PREV.2). Updated for one page, with notes for the developer.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** seeing the resume formatted, and saving it as a one-page PDF:
 - the preview dialog (design 05), opened from "Preview resume →" and "Export resume";
@@ -137,11 +137,18 @@ page from an early-career resume, and a second page often goes unread.
 
 ### PREV.2 One page
 
-- [ ] The true-size sheet, the scale variable both templates read, and `hooks/useOnePage.ts`:
+- [x] The true-size sheet, the scale variable both templates read, and `hooks/useOnePage.ts`:
       measure, step down, stop at the smallest size.
-- [ ] The page-end mark, the "runs past one page" notice, and Download PDF waiting.
-- [ ] Tests: jsdom has no layout, so tests set the sheet's measured height (stub `scrollHeight`)
-      to check each step, the smallest size, the notice, and a resume that fits at once.
+      - Body text steps down by 0.25pt (10.5pt to 9pt). Every other size in `ResumeSheet` is a
+        multiple of `--pt`, which is 1pt at 10.5pt.
+      - The page is scaled to fit both the width and the height of the dialog's preview area, so
+        the whole page shows without scrolling. A `ResizeObserver` measures again when the dialog
+        opens or the window resizes.
+- [x] The page-end mark ("Page 1 ends here") and the "runs past one page" notice. Download PDF
+      waiting comes with PREV.3, which adds the button.
+- [x] Tests: jsdom has no layout, so tests set the sheet's measured height (stub `scrollHeight`)
+      to check each step, the smallest size, the notice, and a resume that fits at once; and
+      measuring again when the template changes.
 - [ ] Checked in Chrome: a long test resume prints to exactly one page (headless Chrome's
       `Page.printToPDF`, counting the PDF's pages), and a too-long one shows the notice.
 

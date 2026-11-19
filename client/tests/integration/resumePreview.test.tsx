@@ -199,3 +199,63 @@ it("says when the resume is empty", async () => {
   expect(within(dialog()).getByText("Add your details in Your resume first.")).toBeInTheDocument();
   expect(within(dialog()).queryByRole("article")).not.toBeInTheDocument();
 });
+
+// jsdom has no layout: the sheet's height is its height at the largest size, scaled by its `--pt`.
+function stubSheetHeight(heights: Record<string, number>) {
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+    const template = this.dataset.template;
+    const size = /calc\(([\d.]+)pt/.exec(this.style.getPropertyValue("--pt"))?.[1];
+    return template && size ? (heights[template] * Number(size)) / 10.5 : 0;
+  });
+}
+
+const ptAt = (size: number) => `calc(${size}pt / 10.5)`;
+
+it.each([
+  [900, 10.5],
+  [1000, 10],
+  [1030, 9.75],
+  [1100, 9],
+])("fits a resume %ipx tall at full size on one page at %fpt", async (height, size) => {
+  stubSheetHeight({ modern: height, classic: height });
+  server.use(http.get("/api/resume", () => ok(johnsResume)));
+  const { user } = await openWorkspace();
+  await user.click(screen.getByRole("button", { name: "Export resume" }));
+
+  const sheet = await within(dialog()).findByRole("article");
+  expect(sheet.style.getPropertyValue("--pt")).toBe(ptAt(size));
+  expect(within(dialog()).getByText("US Letter · 1 page")).toBeInTheDocument();
+  expect(within(dialog()).queryByText(/runs past one page/)).not.toBeInTheDocument();
+  expect(within(dialog()).queryByText("Page 1 ends here")).not.toBeInTheDocument();
+});
+
+it("marks where the page ends when the resume runs past one page at the smallest size", async () => {
+  stubSheetHeight({ modern: 1200, classic: 1200 });
+  server.use(http.get("/api/resume", () => ok(johnsResume)));
+  const { user } = await openWorkspace();
+  await user.click(screen.getByRole("button", { name: "Export resume" }));
+
+  const sheet = await within(dialog()).findByRole("article");
+  expect(sheet.style.getPropertyValue("--pt")).toBe(ptAt(9));
+  expect(within(dialog()).getByText("Page 1 ends here")).toBeInTheDocument();
+  expect(
+    within(dialog()).getByText(
+      "Your resume runs past one page. Shorten a few bullets or remove an older entry in Your resume, then come back."
+    )
+  ).toBeInTheDocument();
+  expect(within(dialog()).queryByText("US Letter · 1 page")).not.toBeInTheDocument();
+});
+
+it("measures again from the largest size when the template changes", async () => {
+  stubSheetHeight({ modern: 900, classic: 1000 });
+  server.use(http.get("/api/resume", () => ok(johnsResume)));
+  const { user } = await openWorkspace();
+  await user.click(screen.getByRole("button", { name: "Export resume" }));
+
+  const sheet = await within(dialog()).findByRole("article");
+  expect(sheet.style.getPropertyValue("--pt")).toBe(ptAt(10.5));
+  await user.click(within(dialog()).getByRole("radio", { name: "Classic" }));
+  expect(sheet.style.getPropertyValue("--pt")).toBe(ptAt(10));
+  await user.click(within(dialog()).getByRole("radio", { name: "Modern" }));
+  expect(sheet.style.getPropertyValue("--pt")).toBe(ptAt(10.5));
+});
