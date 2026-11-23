@@ -1,6 +1,6 @@
 # E7: Preview and export
 
-**Status:** approved; not started. Updated for one page, with notes for the developer.\
+**Status:** approved; in progress (PREV.1–PREV.3 built, not yet merged). Updated for one page, with notes for the developer.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** seeing the resume formatted, and saving it as a one-page PDF:
 - the preview dialog (design 05), opened from "Preview resume →" and "Export resume";
@@ -125,33 +125,49 @@ page from an early-career resume, and a second page often goes unread.
 
 - [x] A month range in `utils/format.ts` ("Aug – Sep 2026", "Present", "Expected"):
       `monthRange`, built for E4's RES.2 rows.
-- [ ] A link's short text in `utils/format.ts`.
-- [ ] `components/features/Export/ResumeSheet.tsx`: a resume document in a template.
-- [ ] The dialog (design 05), its states, and "Export resume" and "Preview resume →".
-- [ ] Tests:
-  - unit: link text (`monthRange` already has its tests);
+- [x] A link's short text in `utils/format.ts` (`linkText`), and `printedResume`, which leaves blanks out.
+- [x] `components/features/Export/ResumeSheet.tsx`: a resume document in a template.
+- [x] The dialog (design 05), its states, and "Export resume" and "Preview resume →". Download PDF
+      and "US Letter · 1 page" come with PREV.3 and PREV.2, when they're true.
+- [x] Tests:
+  - unit: link text and leaving blanks out (`monthRange` already has its tests);
   - integration: opening from both buttons; the order, with blanks left out; switching
     templates; loading, a failed load, and an empty resume.
 - [ ] Checked in headless Chrome at 1600px and 375px, and by hand on the test account.
 
 ### PREV.2 One page
 
-- [ ] The true-size sheet, the scale variable both templates read, and `hooks/useOnePage.ts`:
+- [x] The true-size sheet, the scale variable both templates read, and `hooks/useOnePage.ts`:
       measure, step down, stop at the smallest size.
-- [ ] The page-end mark, the "runs past one page" notice, and Download PDF waiting.
-- [ ] Tests: jsdom has no layout, so tests set the sheet's measured height (stub `scrollHeight`)
-      to check each step, the smallest size, the notice, and a resume that fits at once.
+      - Body text steps down by 0.25pt (10.5pt to 9pt). Every other size in `ResumeSheet` is a
+        multiple of `--pt`, which is 1pt at 10.5pt.
+      - The page is scaled to fit both the width and the height of the dialog's preview area, so
+        the whole page shows without scrolling. A `ResizeObserver` measures again when the dialog
+        opens or the window resizes.
+- [x] The page-end mark ("Page 1 ends here") and the "runs past one page" notice. Download PDF
+      waiting comes with PREV.3, which adds the button.
+- [x] Tests: jsdom has no layout, so tests set the sheet's measured height (stub `scrollHeight`)
+      to check each step, the smallest size, the notice, and a resume that fits at once; and
+      measuring again when the template changes.
 - [ ] Checked in Chrome: a long test resume prints to exactly one page (headless Chrome's
       `Page.printToPDF`, counting the PDF's pages), and a too-long one shows the notice.
 
 ### PREV.3 Download PDF
 
-- [ ] The print copy, the print styles, `@page` (US Letter, no margins), the file name, and the
-      button with its hint.
-- [ ] Tests: Download calls the browser's print with the file name set, then restores the
-      title; the print copy uses the chosen template and the preview's size.
-- [ ] Checked in Chrome by printing to PDF: only the resume, one US Letter page, no header or
-      footer, and working links. Then by hand: a PDF in each template.
+- [x] The print copy, the print styles, `@page` (US Letter, no margins), the file name, and the
+      button with its hint. Download PDF waits while the resume loads, fails, is empty, is saving,
+      or runs past one page.
+      - The title goes back on `afterprint`, since only some browsers pause on `print()`.
+      - Printing hides the dialog, which made the preview measure as empty and reset its size.
+        `useOnePage` now skips measuring while the page is hidden (`checkVisibility`), so the
+        print copy keeps the preview's size.
+- [x] Tests: Download calls the browser's print with the file name set, then restores the
+      title; the print copy uses the chosen template and the preview's size, and keeps it while
+      printing hides the preview.
+- [x] Checked in Chrome by printing to PDF (headless `--print-to-pdf`): one page, 612 × 792 pt,
+      a working link, and, from a print-media screenshot, only the resume, with no header or footer.
+      A resume that shrinks prints at the preview's smaller size.
+- [ ] By hand: a PDF in each template from the test account.
 
 ## Later
 

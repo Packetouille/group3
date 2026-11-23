@@ -47,3 +47,20 @@
     scrollbar-gutter: stable;
   }
 }
+
+/* Printing is the resume's PDF: one US Letter page with no browser margins, and nothing else. */
+@page {
+  size: letter;
+  margin: 0;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+
+  body > :not([data-print-copy]),
+  dialog {
+    display: none !important;
+  }
+}
