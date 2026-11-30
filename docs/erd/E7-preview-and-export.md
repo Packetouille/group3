@@ -1,6 +1,6 @@
 # E7: Preview and export
 
-**Status:** approved; in progress (PREV.1–PREV.3 built, not yet merged). Updated for one page, with notes for the developer.\
+**Status:** done: PREV.1–PREV.3 (#37). The by-hand PDF check moves to QA.\
 **Repo:** `group3`, the `client/` workspace; one branch per ticket.\
 **Scope:** seeing the resume formatted, and saving it as a one-page PDF:
 - the preview dialog (design 05), opened from "Preview resume →" and "Export resume";

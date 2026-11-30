@@ -12,7 +12,7 @@ also include an entity relationship diagram.
 | [E4 — Resume](E4-resume.md) | Done | merged to `main` |
 | [E5 — Updates and review](E5-updates-and-review.md) | Done | merged to `main` |
 | [E6 — Jobs](E6-jobs.md) | Done | merged to `main` |
-| [E7 — Preview and export](E7-preview-and-export.md) | In progress | `resume-preview` (PREV.1), `resume-one-page` (PREV.2), `resume-pdf` (PREV.3) |
+| [E7 — Preview and export](E7-preview-and-export.md) | Done | merged to `main` |
 
 The project targets a short demo on **November 3, 2026** and the completed MVP on
 **December 1, 2026**. E1 covers the database and models, E2 the API, and E3 the client's foundation;
